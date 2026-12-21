@@ -1,0 +1,208 @@
+{
+ "title": "MacroFactors data-staging: social-financing history and release calendar",
+ "generated_at": "2026-12-20T10:04:03",
+ "builder": "数据分析师 (Orca bot); collection scripts in scripts/",
+ "sources": {
+  "tushare": [
+   {
+    "api": "sf_month",
+    "endpoint": "https://api.tushare.pro",
+    "params": {
+     "start_m": "200001",
+     "end_m": "202612"
+    },
+    "fetched_at": "2026-12-20T09:56:46",
+    "rows": 299
+   },
+   {
+    "api": "cn_gdp",
+    "endpoint": "https://api.tushare.pro",
+    "params": {
+     "start_q": "1990Q1",
+     "end_q": "2026Q4"
+    },
+    "fetched_at": "2026-12-20T09:56:49",
+    "rows": 141
+   },
+   {
+    "api": "cn_schedule",
+    "endpoint": "https://api.tushare.pro",
+    "params": {},
+    "fetched_at": "2026-12-20T09:56:51",
+    "rows": 176
+   }
+  ],
+  "pbc_news_list": {
+   "url": "https://www.pbc.gov.cn/goutongjiaoliu/113456/113469/index.html",
+   "pages_crawled": 415,
+   "items": 6215,
+   "fetched_at": "2026-12-20T09:59:56",
+   "request_interval_seconds": 0.35,
+   "stats": {
+    "requests": 415,
+    "retries": 0,
+    "failed": 0
+   }
+  },
+  "pbc_articles": {
+   "count": 488,
+   "fetched_at": "2026-12-20T10:03:42",
+   "stats": {
+    "requests": 488,
+    "retries": 0,
+    "failed": 0
+   }
+  },
+  "macro_db": {
+   "path": "data/macro.db",
+   "mode": "read-only, immutable=1",
+   "used_for": "与库内 2019 年后社融数据核对、交易所交易日历、工业企业利润发布日期"
+  }
+ },
+ "conventions": {
+  "encoding": "UTF-8 without BOM, LF",
+  "dates": "YYYY-MM-DD",
+  "month_period": "YYYY-MM",
+  "quarter_period": "YYYYQn",
+  "units": {
+   "inc_month_yi": "亿元",
+   "stock_wanyi": "万亿元",
+   "pct": "%",
+   "pp": "个百分点"
+  }
+ },
+ "files": [
+  {
+   "file": "README.md",
+   "rows": "",
+   "bytes": 17476,
+   "sha256": "d153d60cf1796a3d6e5306ff14b6fffd1107b0429c667ce04bf8a80d5b357700"
+  },
+  {
+   "file": "afre_flow_gdp_proxy.csv",
+   "rows": 60,
+   "bytes": 7141,
+   "sha256": "0c1e26679d3ecc4f55d1d7a116c1e95819e69a294199ebc5941c05a51f237639"
+  },
+  {
+   "file": "afre_history.csv",
+   "rows": 299,
+   "bytes": 67438,
+   "sha256": "45a5c33ec72c3b0bf23e460d6544510e05aef6857eaa83ca7f0f4c8098fdaadc"
+  },
+  {
+   "file": "afre_pbc_reports.csv",
+   "rows": 298,
+   "bytes": 260011,
+   "sha256": "5a446b0d5f0f6ae2eb8c1b23591df48cac7c6aa5597703eb4cd1b404f9460eb5"
+  },
+  {
+   "file": "afre_sf_month_raw.csv",
+   "rows": 299,
+   "bytes": 7040,
+   "sha256": "5e475fac4a8bde1c6817d74cb212787927b7a6b51d682a48e581f6ad3b1c40c2"
+  },
+  {
+   "file": "gdp_nominal_quarterly_tushare.csv",
+   "rows": 141,
+   "bytes": 8415,
+   "sha256": "8bf211255909aa074a6acfba16068ee062162930ea40d3bbb5c147ba3d7dd7cf"
+  },
+  {
+   "file": "pbc_money_reports.csv",
+   "rows": 205,
+   "bytes": 39627,
+   "sha256": "2c584122208bfd28e05c02a11a1dfabda3575e7bf147f4b8f99d3d3d2e483a2b"
+  },
+  {
+   "file": "release_calendar_nbs_2026.csv",
+   "rows": 176,
+   "bytes": 25236,
+   "sha256": "95e3d7ec217a7eb1f43f90aee019a9098e0ea742d9316c0baee012e590861ee4"
+  },
+  {
+   "file": "release_calendar_nominal.csv",
+   "rows": 1434,
+   "bytes": 244142,
+   "sha256": "aef4ad96618a33c8b05d476af5600261712fffe77ed90adc0a12b8380540ad2c"
+  },
+  {
+   "file": "release_calendar_pbc.csv",
+   "rows": 488,
+   "bytes": 100486,
+   "sha256": "1a4e2c457d60996209efcfd91dd95ebf44a2fcd2b4dbf1274a34b20843c07565"
+  },
+  {
+   "file": "release_calendar_unified.csv",
+   "rows": 2046,
+   "bytes": 368451,
+   "sha256": "a2803dd80d2eee5b9b4dddc04d484243996276609733888256199288e5cdad9c"
+  },
+  {
+   "file": "verify_afre_vs_db.csv",
+   "rows": 665,
+   "bytes": 70114,
+   "sha256": "a42df0134d63242c444dfd5ae858653920a868af8bd9de2fc33304f4f914b265"
+  },
+  {
+   "file": "scripts/README.md",
+   "rows": "",
+   "bytes": 3931,
+   "sha256": "a36939bf10f6d3fd3f199f773b498a568a28cfafab8383db1f60b517c6f67787"
+  },
+  {
+   "file": "scripts/build_afre.py",
+   "rows": "",
+   "bytes": 18723,
+   "sha256": "470fc1ecdd96803733809efaa065ccd455bbdc09c93e3956f00b1288f731d523"
+  },
+  {
+   "file": "scripts/build_calendar.py",
+   "rows": "",
+   "bytes": 13667,
+   "sha256": "75f322e7191179186fe32ec74e8ad9b73720baa0d8065e19c631cc9a433aa990"
+  },
+  {
+   "file": "scripts/build_manifest.py",
+   "rows": "",
+   "bytes": 2695,
+   "sha256": "71dfd7be538dfa21b7e71866182bd970b0fcb5133d390ccfc80ba0673e85b1ab"
+  },
+  {
+   "file": "scripts/common.py",
+   "rows": "",
+   "bytes": 1512,
+   "sha256": "693326a165d742ae7b3c04b7c1e7c4ea6fa4724d69d40345546f388657c25dff"
+  },
+  {
+   "file": "scripts/fetch_tushare.py",
+   "rows": "",
+   "bytes": 1969,
+   "sha256": "06e955faee8934445e09ff6cc5c41dd3653dad7df259c0ff5e0a08ce28d59950"
+  },
+  {
+   "file": "scripts/pbc_crawl_articles.py",
+   "rows": "",
+   "bytes": 4364,
+   "sha256": "4c53f507b9492d3b51621bfe652f5894d00ba5a2ebc36141acf93805a1fc173f"
+  },
+  {
+   "file": "scripts/pbc_crawl_list.py",
+   "rows": "",
+   "bytes": 3310,
+   "sha256": "0d31ef17247551aa76cfff44f9280b390ee7657e735f186093dbc8bd82c1bc5c"
+  },
+  {
+   "file": "scripts/pbc_parse.py",
+   "rows": "",
+   "bytes": 9764,
+   "sha256": "0359d8b38e1ca56837dc22a6e3324a6115010480ed89d8b3df0a5abd52125af5"
+  },
+  {
+   "file": "scripts/rules.py",
+   "rows": "",
+   "bytes": 2477,
+   "sha256": "facb56880066aff1836f852ee6698b79b893393df2d8e6ed8d7ae643fad3fe65"
+  }
+ ]
+}

@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>总览首屏 · 静态原型（三态） · A股宏观多因子分析系统</title>
+<style>
+/* ============================================================
+   设计 token（对应 docs/design-spec.md §2 §3 §4）
+   ============================================================ */
+:root {
+  /* 中性底色 */
+  --bg-0: #0A0D12;
+  --bg-1: #0F131A;
+  --bg-2: #151A23;
+  --bg-3: #1C222D;
+  --line-1: rgba(255, 255, 255, .06);
+  --line-2: rgba(255, 255, 255, .10);
+  --line-3: rgba(255, 255, 255, .18);
+  --text-1: #E8ECF2;
+  --text-2: #A3ADBB;
+  --text-3: #7A8492;
+  --text-disabled: #4A5361;
+
+  /* 数据语义色：冷＝利多，热＝利空 / 需要注意 */
+  --cold-3: #5B9BFF;
+  --cold-2: #3F6FB8;
+  --cold-1: rgba(91, 155, 255, .14);
+  --neutral: #8A94A3;
+  --warm-3: #F0A23C;
+  --warm-2: #B8792A;
+  --warm-1: rgba(240, 162, 60, .14);
+  --error: #EE6C62;
+
+  /* 字体 */
+  --font-ui: "HarmonyOS Sans SC", "MiSans", "PingFang SC", "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+  --font-num: "Geist", "Inter", "Segoe UI Variable", "Segoe UI", var(--font-ui);
+  --font-mono: "Geist Mono", "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+
+  /* 间距（4 的倍数）与圆角（只有三档） */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-7: 32px; --s-8: 40px; --s-9: 56px;
+  --r-panel: 10px; --r-control: 6px; --r-tag: 4px;
+  --ease: cubic-bezier(.2, 0, 0, 1);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg-0);
+  color: var(--text-1);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+h1, h2, p { margin: 0; }
+
+/* ---------- 顶栏（§4.2） ---------- */
+.topbar {
+  height: var(--s-9);
+  display: flex;
+  align-items: center;
+  gap: var(--s-7);
+  padding: 0 var(--s-6);
+  border-bottom: 1px solid var(--line-1);
+}
+.brand { font-size: 13px; font-weight: 600; letter-spacing: .12em; color: var(--text-1); }
+.tabs { display: flex; gap: var(--s-6); }
+.tab {
+  height: var(--s-9);
+  display: inline-flex;
+  align-items: center;
+  font: inherit;
+  color: var(--text-2);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  padding: 0;
+  cursor: pointer;
+  transition: color 120ms var(--ease);
+}
+.tab:hover { color: var(--text-1); }
+.tab[aria-selected="true"] { color: var(--text-1); border-bottom-color: rgba(232, 236, 242, .9); }
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: var(--s-4); color: var(--text-2); font-size: 12px; }
+.fresh { display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); flex: none; display: inline-block; }
+.dot.cold { background: var(--cold-3); }
+.dot.warm { background: var(--warm-3); }
+.dot.err { background: var(--error); }
+.icon-btn {
+  width: 32px; height: 32px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: none; border: 0; border-radius: var(--r-control);
+  color: var(--text-2); cursor: pointer;
+  transition: background 120ms var(--ease), color 120ms var(--ease);
+}
+.icon-btn:hover { background: var(--bg-2); color: var(--text-1); }
+
+/* ---------- 页面与页眉 ---------- */
+.page { max-width: 1760px; margin: 0 auto; padding: 0 var(--s-6) var(--s-3); }
+.page-head { height: 48px; display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); }
+.page-title { display: flex; align-items: baseline; gap: var(--s-3); }
+.page-title h1 { font-size: 18px; font-weight: 600; line-height: 1.3; }
+.page-title .sub { font-size: 12px; color: var(--text-3); }
+.tag {
+  font-size: 11px; line-height: 1.5; color: var(--text-2);
+  border: 1px solid var(--line-2); border-radius: var(--r-tag);
+  padding: 1px 6px; align-self: center; white-space: nowrap;
+}
+.page-meta { font-size: 12px; color: var(--text-3); }
+.head-right { display: flex; align-items: center; gap: var(--s-4); }
+
+/* ---------- 栅格与面板（§4.1 §8） ---------- */
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-4); }
+.grid + .grid { margin-top: var(--s-4); }
+.c2 { grid-column: span 2; } .c4 { grid-column: span 4; } .c5 { grid-column: span 5; }
+.c7 { grid-column: span 7; } .c12 { grid-column: span 12; }
+.panel { background: var(--bg-1); border: 1px solid var(--line-1); border-radius: var(--r-panel); min-width: 0; }
+.panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); padding: var(--s-4) var(--s-5) 0; }
+.panel-head h2 { font-size: 15px; font-weight: 600; line-height: 1.4; }
+.panel-hint { font-size: 12px; color: var(--text-3); }
+.label { font-size: 12px; color: var(--text-2); line-height: 1.5; }
+
+/* ---------- 三态（§5.1）：research / baseline_reference / advice ---------- */
+/* 正式实现由 panel_state.position_mode 驱动（factor-spec-v2 §7.2），界面不提供开关；这里的开关只用于原型演示。 */
+body:not([data-mode="research"]) .only-research { display: none !important; }
+body:not([data-mode="baseline_reference"]) .only-baseline { display: none !important; }
+body:not([data-mode="advice"]) .only-advice { display: none !important; }
+body[data-mode="advice"] .only-score { display: none !important; }
+.mode-switch { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-3); }
+.ms-btn {
+  font: inherit; height: 24px; padding: 0 10px;
+  color: var(--text-2); background: none;
+  border: 1px solid var(--line-2); border-radius: var(--r-control);
+  cursor: pointer;
+  transition: color 120ms var(--ease), background 120ms var(--ease);
+}
+.ms-btn:hover { color: var(--text-1); }
+.ms-btn[aria-pressed="true"] { color: var(--text-1); background: var(--bg-3); }
+
+/* ---------- 结论区（§5.1） ---------- */
+.hero { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); min-height: 300px; }
+.zone { padding: var(--s-5) var(--s-6); min-width: 0; }
+.zone + .zone { border-left: 1px solid var(--line-1); }
+.hero-main { display: flex; align-items: baseline; gap: var(--s-3); margin-top: var(--s-1); }
+.hero-num { font-size: 88px; font-weight: 500; line-height: 1; letter-spacing: -.03em; color: var(--text-1); }
+.hero-unit { font-size: 24px; font-weight: 500; color: var(--text-2); }
+.status-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s-3); margin-top: var(--s-2); font-size: 13px; }
+.status-row .state { display: inline-flex; align-items: center; gap: 6px; color: var(--text-1); }
+.status-row .why { color: var(--text-2); }
+.status-row .why b { font-weight: 500; color: var(--text-1); }
+.note-line { margin-top: var(--s-4); font-size: 12px; color: var(--text-2); }
+
+/* 综合分（研究展示） */
+.score { display: flex; align-items: baseline; gap: var(--s-2); margin-top: var(--s-1); }
+.score-num { font-size: 56px; font-weight: 500; line-height: 1; letter-spacing: -.02em; }
+.score-max { font-size: 24px; color: var(--text-3); }
+.track-row { display: flex; align-items: center; gap: 6px; margin-top: var(--s-3); font-size: 11px; line-height: 1; color: var(--text-3); }
+.track { position: relative; flex: 1; height: 16px; }
+.track-line { position: absolute; left: 0; right: 0; top: 7px; height: 2px; background: var(--line-2); }
+.track-tick { position: absolute; top: 2px; width: 1px; height: 12px; background: var(--line-3); }
+.track-dot { position: absolute; top: 3px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--bg-1); border: 2px solid var(--text-1); }
+.track-lg { margin-top: var(--s-5); }
+.track-lg .track { height: 20px; }
+.track-lg .track-line { top: 9px; }
+.track-lg .track-tick { top: 4px; height: 12px; }
+.track-lg .track-dot { top: 4px; width: 12px; height: 12px; margin-left: -6px; }
+.track-cap { margin-top: 6px; font-size: 11px; line-height: 1.4; color: var(--text-3); }
+
+/* 可执行层简单仪表（单点 + 叠加状态灯），不用五档刻度尺 */
+.gauge { position: relative; height: 56px; margin-top: var(--s-4); }
+.g-line { position: absolute; left: 0; right: 0; top: 22px; height: 2px; background: var(--line-2); }
+.g-tick { position: absolute; top: 16px; width: 1px; height: 14px; background: var(--line-3); }
+.g-dot { position: absolute; top: 17px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--bg-1); border: 2px solid var(--text-1); }
+.g-lab { position: absolute; top: 36px; transform: translateX(-50%); font-size: 11px; line-height: 14px; color: var(--text-3); white-space: nowrap; }
+.g-lab.up { top: 0; }
+.g-lab.cur { color: var(--text-1); }
+.disclaimer { margin-top: var(--s-4); font-size: 12px; color: var(--text-2); }
+
+/* 验证状态 / 基线参考 */
+.v-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.v-state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-1); white-space: nowrap; }
+.lead { margin-top: var(--s-1); font-size: 13px; color: var(--text-1); }
+.judge { list-style: none; margin: var(--s-2) 0 0; padding: 0; }
+.judge li { display: grid; grid-template-columns: 14px auto 1fr; align-items: baseline; gap: var(--s-2); padding: 2px 0; font-size: 12px; line-height: 1.5; }
+.judge .mk { color: var(--text-3); }
+.judge .no .mk { color: var(--warm-3); }
+.judge .jn { color: var(--text-1); white-space: nowrap; }
+.judge .jd { color: var(--text-2); text-align: right; white-space: nowrap; }
+.ref-val { display: flex; align-items: baseline; gap: var(--s-2); margin-top: var(--s-1); }
+.ref-num { font-size: 56px; font-weight: 500; line-height: 1; letter-spacing: -.02em; }
+.ref-unit { font-size: 24px; color: var(--text-2); }
+.ref-desc { margin-left: var(--s-2); font-size: 12px; line-height: 1.5; color: var(--text-2); }
+.ref-note { margin-top: var(--s-2); font-size: 12px; color: var(--text-2); }
+.progress { display: flex; align-items: center; gap: var(--s-2); }
+.progress .bar { position: relative; flex: 1; height: 4px; background: var(--line-2); border-radius: 2px; }
+.progress .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--text-2); border-radius: 2px; }
+.progress .n { white-space: nowrap; }
+.divider { height: 1px; background: var(--line-1); margin: 10px 0; }
+
+/* 为什么 */
+.reasons { list-style: none; margin: var(--s-3) 0 0; padding: 0; }
+.reasons li { display: grid; grid-template-columns: 14px 76px 1fr auto 40px; align-items: baseline; gap: var(--s-2); padding: 3px 0; }
+.reasons .name { color: var(--text-1); }
+.reasons .val { color: var(--text-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reasons .pct { color: var(--text-2); font-size: 12px; text-align: right; }
+.reasons .eff { font-size: 12px; text-align: right; }
+.eff.cold { color: var(--cold-3); } .eff.warm { color: var(--warm-3); }
+.meta { display: grid; grid-template-columns: 76px 1fr; gap: 6px var(--s-2); font-size: 12px; }
+.meta dt { color: var(--text-2); }
+.meta dd { margin: 0; color: var(--text-1); }
+.meta dd .muted { color: var(--text-2); }
+
+/* ---------- 因子贡献（§5.2） ---------- */
+.factors { padding: var(--s-2) var(--s-5) var(--s-4); }
+.f-row { display: grid; grid-template-columns: 148px 1fr 44px 44px; align-items: center; gap: var(--s-3); height: 38px; }
+.f-head { height: 22px; font-size: 11px; color: var(--text-3); }
+.f-head span:nth-child(n+3) { text-align: right; }
+.f-name { color: var(--text-1); line-height: 1.3; white-space: nowrap; }
+.f-name small { display: block; margin-top: 1px; font-size: 11px; line-height: 1.3; color: var(--text-3); }
+.f-bar { position: relative; height: 8px; }
+.f-bar::before { content: ""; position: absolute; left: 50%; top: -8px; bottom: -8px; width: 1px; background: var(--line-2); }
+.f-bar i { position: absolute; top: 0; height: 8px; border-radius: 2px; }
+.f-bar i.cold { left: 50%; background: var(--cold-3); }
+.f-bar i.warm { right: 50%; background: var(--warm-3); }
+.f-pct { text-align: right; color: var(--text-2); font-size: 12px; }
+.f-dev { text-align: right; color: var(--text-1); }
+
+/* ---------- 研究候选卡 / 纸面跟踪图 ---------- */
+.cand { padding: var(--s-3) var(--s-5) var(--s-4); }
+.spark-head { display: flex; justify-content: space-between; gap: var(--s-3); font-size: 12px; color: var(--text-1); }
+.spark-head .muted { color: var(--text-3); }
+.spark { display: block; width: 100%; height: auto; margin-top: var(--s-2); }
+.traj { padding: var(--s-2) var(--s-5) var(--s-4); }
+.traj svg { display: block; width: 100%; height: auto; }
+.traj text { font-family: var(--font-num); font-size: 11px; fill: var(--text-3); }
+.traj .hit { fill: transparent; }
+
+/* ---------- 关键指标速览 ---------- */
+.tile { padding: var(--s-3) var(--s-5); }
+.tile .v { margin-top: var(--s-1); font-size: 24px; font-weight: 500; line-height: 1.2; }
+.tile .v small { font-size: 13px; font-weight: 400; color: var(--text-2); margin-left: 4px; }
+.tile .s { margin-top: 6px; font-size: 12px; color: var(--text-3); }
+
+/* ---------- 占位与页脚 ---------- */
+.placeholder { padding: var(--s-9) var(--s-5); text-align: center; color: var(--text-2); }
+.placeholder b { display: block; font-size: 15px; font-weight: 600; color: var(--text-1); margin-bottom: var(--s-2); }
+.link-btn { margin-top: var(--s-3); font: inherit; color: var(--text-1); background: none; border: 0; border-bottom: 1px solid var(--line-3); padding: 0; cursor: pointer; }
+.footer { margin-top: var(--s-2); display: flex; justify-content: space-between; gap: var(--s-4); font-size: 11px; line-height: 1.4; color: var(--text-3); }
+[hidden] { display: none !important; }
+
+/* ---------- Tooltip（§8） ---------- */
+#tip {
+  position: fixed; z-index: 10; pointer-events: none;
+  background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--r-control);
+  padding: 6px 10px; font-size: 12px; line-height: 1.5; color: var(--text-1);
+  white-space: nowrap; opacity: 0;
+}
+#tip .t2 { color: var(--text-2); }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .12); border-radius: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+@media (max-width: 1100px) {
+  .hero { grid-template-columns: 1fr; }
+  .zone + .zone { border-left: 0; border-top: 1px solid var(--line-1); }
+  .c2, .c4, .c5, .c7 { grid-column: span 12; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 0ms !important; animation-duration: 0ms !important; }
+}
+</style>
+</head>
+<body data-mode="research">
+
+<!-- ======================= 顶栏 ======================= -->
+<header class="topbar">
+  <div class="brand">MacroFactors</div>
+  <nav class="tabs" role="tablist" aria-label="模块">
+    <button class="tab" role="tab" aria-selected="true" data-tab="overview">总览</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="position">仓位</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="factors">因子</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="percentile">分位</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="backtest">回测</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="clock">时钟</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="data">数据</button>
+  </nav>
+  <div class="topbar-right">
+    <span>数据基准 <span class="num">2026-12-18</span></span>
+    <span class="fresh"><i class="dot"></i>新鲜</span>
+    <button class="icon-btn" title="刷新" aria-label="刷新">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2.5v3h-3"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<main class="page">
+  <div class="page-head">
+    <div class="page-title">
+      <h1>总览</h1>
+      <span class="sub"><span class="only-research">当前宏观状态与综合分</span><span class="only-baseline">当前宏观状态与基线参考</span><span class="only-advice">建议仓位与研究仪表盘</span></span>
+      <span class="tag">示例数据 · 非真实信号</span>
+    </div>
+    <div class="head-right">
+      <div class="page-meta">6 因子等权 · 近 5 年滚动分位 · 研究展示</div>
+      <div class="mode-switch" role="group" aria-label="原型演示：三态切换">
+        <span>原型演示</span>
+        <button class="ms-btn" data-mode="research" aria-pressed="true">研究</button>
+        <button class="ms-btn" data-mode="baseline_reference" aria-pressed="false">基线参考</button>
+        <button class="ms-btn" data-mode="advice" aria-pressed="false">建议</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= 总览 ======================= -->
+  <section id="tab-overview">
+    <div class="grid">
+      <div class="panel c12 hero">
+
+        <!-- 列 1–4：主角。research / baseline_reference＝综合分（研究展示）；advice＝建议仓位（可执行层） -->
+        <div class="zone c4">
+          <div class="only-score">
+            <div class="label">综合分</div>
+            <div class="hero-main">
+              <span class="hero-num num">61</span><span class="hero-unit num">/ 100</span>
+            </div>
+            <div class="status-row">
+              <span class="state"><i class="dot cold"></i>偏冷</span>
+              <span class="why">近 5 年第 <b class="num">69</b> 百分位 · Z <b class="num">+0.92σ</b></span>
+            </div>
+            <div class="track-row track-lg num">
+              <span>0</span>
+              <div class="track" role="img" aria-label="综合分 61，近 5 年中位数 50">
+                <i class="track-line"></i>
+                <i class="track-tick" style="left:50%"></i>
+                <i class="track-dot" style="left:61%"></i>
+              </div>
+              <span>100</span>
+            </div>
+            <div class="track-cap">竖线为近 5 年中位数 50</div>
+            <div class="note-line">「偏冷」是综合分在近 5 年分布中的位置描述，不映射仓位。</div>
+          </div>
+
+          <div class="only-advice">
+            <div class="label">建议仓位</div>
+            <div class="hero-main">
+              <span class="hero-num num">4</span><span class="hero-unit">成</span>
+            </div>
+            <div class="status-row">
+              <span class="state"><i class="dot warm"></i>叠加触发 ×0.8</span>
+              <span class="why">固定五成 + MA200 叠加</span>
+            </div>
+            <div class="gauge" role="img" aria-label="可执行层仓位：当前 4 成（叠加触发）；常态 5 成">
+              <span class="g-lab up" style="left:50%">5 成 · 常态</span>
+              <i class="g-line"></i>
+              <i class="g-tick" style="left:40%"></i>
+              <i class="g-tick" style="left:50%"></i>
+              <i class="g-dot" style="left:40%"></i>
+              <span class="g-lab cur" style="left:40%">4 成 · 叠加触发</span>
+              <span class="g-lab" style="left:0;transform:none">0</span>
+              <span class="g-lab" style="left:100%;transform:translateX(-100%)">10 成</span>
+            </div>
+            <div class="disclaimer">本建议来自 24 个月纸面跟踪（2027-01 至 2028-12）。月度样本点统计效力弱，通过是必要非充分条件。</div>
+          </div>
+        </div>
+
+        <!-- 列 5–8：状态区。research＝验证状态；baseline_reference＝基线参考；advice＝验证状态（已解锁） -->
+        <div class="zone c4">
+          <div class="only-research">
+            <div class="v-head">
+              <span class="label">验证状态</span>
+              <span class="v-state"><i class="dot"></i>电池未运行</span>
+            </div>
+            <p class="lead">候选「固定五成 + MA200 叠加」尚未验证，面板不给仓位建议。</p>
+            <ul class="judge">
+              <li><span class="mk">○</span><span class="jn">① 主段回撤 &lt; B2 且 &lt; B1</span><span class="jd">—</span></li>
+              <li><span class="mk">○</span><span class="jn">② 主段 Calmar &gt; B2</span><span class="jd">—</span></li>
+              <li><span class="mk">○</span><span class="jn">③ 敏感性稳健（10 项）</span><span class="jd">—</span></li>
+              <li><span class="mk">○</span><span class="jn">④ bootstrap</span><span class="jd">—</span></li>
+              <li><span class="mk">○</span><span class="jn">⑤ 换标的复核</span><span class="jd">—</span></li>
+            </ul>
+            <div class="divider"></div>
+            <dl class="meta">
+              <dt>跟踪期</dt><dd>未开始 · 需先通过电池</dd>
+              <dt>解锁条件</dt><dd>电池五条全过 + 24 个月纸面跟踪达标</dd>
+              <dt>v1 判定</dt><dd>1/5 未通过，综合分不进入仓位路径</dd>
+            </dl>
+          </div>
+
+          <div class="only-baseline">
+            <div class="v-head">
+              <span class="label">基线参考</span>
+              <span class="v-state"><i class="dot warm"></i>参考，非建议</span>
+            </div>
+            <div class="ref-val">
+              <span class="ref-num num">5</span><span class="ref-unit">成</span>
+              <span class="ref-desc">候选「固定五成 + MA200 叠加」<br>叠加触发时 4 成 · 当前未触发</span>
+            </div>
+            <div class="ref-note">可执行层不含宏观因子，与综合分无关。</div>
+            <div class="divider"></div>
+            <dl class="meta">
+              <dt>电池</dt><dd>①–⑤ 全部通过（样本内 2016-03 ~ 2023-12）</dd>
+              <dt>跟踪进度</dt><dd><span class="progress"><span class="bar"><i style="width:29.2%"></i></span><span class="n num">7 / 24 个月</span></span></dd>
+              <dt>解锁条件</dt><dd>24 个月末：回撤 &lt; B2、Calmar ≥ B2、覆盖率达标</dd>
+            </dl>
+          </div>
+
+          <div class="only-advice">
+            <div class="v-head">
+              <span class="label">验证状态</span>
+              <span class="v-state"><i class="dot"></i>已解锁</span>
+            </div>
+            <p class="lead">电池五条全部通过；24 个月纸面跟踪达标。</p>
+            <ul class="judge">
+              <li class="ok"><span class="mk">✓</span><span class="jn">① 主段回撤 &lt; B2 且 &lt; B1</span><span class="jd num">15.2% &lt; 16.1%</span></li>
+              <li class="ok"><span class="mk">✓</span><span class="jn">② 主段 Calmar &gt; B2</span><span class="jd num">0.42 &gt; 0.38</span></li>
+              <li class="ok"><span class="mk">✓</span><span class="jn">③ 敏感性稳健（10 项）</span><span class="jd">1 项例外</span></li>
+              <li class="ok"><span class="mk">✓</span><span class="jn">④ bootstrap</span><span class="jd num">CI −1.6pp ~ −0.2pp</span></li>
+              <li class="ok"><span class="mk">✓</span><span class="jn">⑤ 换标的复核</span><span class="jd">510050 / 510880 均通过</span></li>
+              <li class="ok"><span class="mk">✓</span><span class="jn">跟踪期 24 / 24</span><span class="jd">回撤、Calmar、覆盖率达标</span></li>
+            </ul>
+            <div class="divider"></div>
+            <dl class="meta">
+              <dt>证据</dt><dd>电池报告 · 跟踪报告 · 年度进度报告</dd>
+              <dt>候选</dt><dd>固定五成 + MA200 叠加（定义）</dd>
+            </dl>
+          </div>
+        </div>
+
+        <!-- 列 9–12：研究说明。research / baseline_reference＝为什么 + 可信度；advice＝研究仪表盘（综合分不与建议混排） -->
+        <div class="zone c4">
+          <div class="only-score">
+            <div class="label">为什么</div>
+            <p class="lead">估值与利率下行支撑，两融热度偏高压制。</p>
+            <ul class="reasons">
+              <li><i class="dot cold"></i><span class="name">ERP</span><span class="val num">6.05%</span><span class="pct num">分位 82%</span><span class="eff cold">利多</span></li>
+              <li><i class="dot cold"></i><span class="name">10Y 趋势</span><span class="val num">近 3 月 −8bp</span><span class="pct num">分位 78%</span><span class="eff cold">利多</span></li>
+              <li><i class="dot warm"></i><span class="name">两融情绪</span><span class="val num">融资买入占比 10.8%</span><span class="pct num">分位 35%</span><span class="eff warm">利空</span></li>
+            </ul>
+            <div class="divider"></div>
+            <dl class="meta">
+              <dt>信号一致性</dt><dd><span class="num">3</span> 多 / <span class="num">1</span> 空 / <span class="num">2</span> 中性</dd>
+              <dt>数据新鲜度</dt><dd><span class="num">5/6</span> 因子可用 <span class="muted">· 两融暂定（T−1）</span></dd>
+            </dl>
+          </div>
+
+          <div class="only-advice">
+            <div class="v-head">
+              <span class="label">研究仪表盘 · 综合分</span>
+              <span class="tag">研究展示</span>
+            </div>
+            <div class="score">
+              <span class="score-num num">61</span><span class="score-max num">/ 100</span>
+            </div>
+            <div class="status-row">
+              <span class="state"><i class="dot cold"></i>偏冷</span>
+              <span class="why">近 5 年第 <b class="num">69</b> 百分位 · Z <b class="num">+0.92σ</b></span>
+            </div>
+            <div class="track-row num">
+              <span>0</span>
+              <div class="track" role="img" aria-label="综合分 61，近 5 年中位数 50">
+                <i class="track-line"></i>
+                <i class="track-tick" style="left:50%"></i>
+                <i class="track-dot" style="left:61%"></i>
+              </div>
+              <span>100</span>
+            </div>
+            <div class="note-line">综合分不进入仓位建议。</div>
+            <div class="divider"></div>
+            <dl class="meta">
+              <dt>信号一致性</dt><dd><span class="num">3</span> 多 / <span class="num">1</span> 空 / <span class="num">2</span> 中性</dd>
+              <dt>数据新鲜度</dt><dd><span class="num">5/6</span> 因子可用 <span class="muted">· 两融暂定（T−1）</span></dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- 因子贡献（三态相同） -->
+      <div class="panel c7">
+        <div class="panel-head">
+          <h2>因子贡献</h2>
+          <span class="panel-hint">相对中性（50 分位）的偏离，按绝对值排序 · 蓝＝利多 · 琥珀＝利空</span>
+        </div>
+        <div class="factors">
+          <div class="f-row f-head"><span>因子 · 当前值</span><span></span><span>分位</span><span>偏离</span></div>
+          <div class="f-row"><span class="f-name">ERP<small class="num">6.05%</small></span><span class="f-bar"><i class="cold" style="width:32%"></i></span><span class="f-pct num">82%</span><span class="f-dev num">+32</span></div>
+          <div class="f-row"><span class="f-name">10Y 国债趋势<small class="num">近 3 月 −8bp</small></span><span class="f-bar"><i class="cold" style="width:28%"></i></span><span class="f-pct num">78%</span><span class="f-dev num">+28</span></div>
+          <div class="f-row"><span class="f-name">两融情绪（反向）<small class="num">融资买入占比 10.8%</small></span><span class="f-bar"><i class="warm" style="width:15%"></i></span><span class="f-pct num">35%</span><span class="f-dev num">−15</span></div>
+          <div class="f-row"><span class="f-name">社融脉冲<small class="num">−0.4pp</small></span><span class="f-bar"><i class="cold" style="width:14%"></i></span><span class="f-pct num">64%</span><span class="f-dev num">+14</span></div>
+          <div class="f-row"><span class="f-name">PMI<small class="num">50.3</small></span><span class="f-bar"><i class="cold" style="width:5%"></i></span><span class="f-pct num">55%</span><span class="f-dev num">+5</span></div>
+          <div class="f-row"><span class="f-name">PPI 同比<small class="num">−1.6%</small></span><span class="f-bar"><i class="cold" style="width:2%"></i></span><span class="f-pct num">52%</span><span class="f-dev num">+2</span></div>
+        </div>
+      </div>
+
+      <!-- research：研究候选卡 + B2 静态参考 -->
+      <div class="panel c5 only-research">
+        <div class="panel-head">
+          <h2>研究候选 · 固定五成 + MA200 叠加</h2>
+          <span class="tag">研究候选，未验证</span>
+        </div>
+        <div class="cand">
+          <dl class="meta">
+            <dt>基线</dt><dd>50%，每月最后一个交易日收盘恢复</dd>
+            <dt>叠加</dt><dd>沪深300 收盘 &lt; 0.98 × MA200 时 ×0.8，次日生效</dd>
+            <dt>不含</dt><dd>任何宏观因子：综合分不进入仓位</dd>
+          </dl>
+          <div class="divider"></div>
+          <div class="spark-head"><span>B2 静态参考 · 固定五成</span><span class="muted">样本内 2016-03 ~ 2023-12 · 静态参考，非建议</span></div>
+          <svg class="spark" viewBox="0 0 530 100" role="img" aria-label="B2 固定五成样本内净值参考曲线（示例数据）">
+            <path d="M0,77.2 L5.7,74.4 L11.4,79.6 L17.1,75.2 L22.8,71 L28.5,66.2 L34.2,75.6 L39.9,72.9 L45.6,77 L51.3,83 L57,77.2 L62.7,76.6 L68.4,79.2 L74.1,76.8 L79.8,70.8 L85.5,71.2 L91.2,73.6 L96.9,81.1 L102.6,81 L108.3,72.9 L114,80.9 L119.7,79.9 L125.4,83.2 L131.1,87.2 L136.8,89.7 L142.5,87.7 L148.2,90.4 L153.9,86.1 L159.6,88 L165.3,90.2 L171,92 L176.7,89.9 L182.4,90.2 L188.1,86.7 L193.8,83.1 L199.5,81.8 L205.2,78 L210.9,77.9 L216.6,78.1 L222.3,81.6 L228,76.7 L233.7,79.8 L239.4,84.9 L245.1,87.4 L250.8,75.5 L256.5,77.6 L262.2,80.3 L267.8,74.8 L273.5,73.6 L279.2,70.9 L284.9,63.5 L290.6,69.4 L296.3,71.4 L302,64.6 L307.7,56.8 L313.4,52.9 L319.1,52.9 L324.8,49.4 L330.5,45.9 L336.2,41.2 L341.9,40.7 L347.6,41.1 L353.3,49.9 L359,46.7 L364.7,41.8 L370.4,33.2 L376.1,26.3 L381.8,26.7 L387.5,25.4 L393.2,22 L398.9,20.3 L404.6,22.8 L410.3,20.6 L416,21.7 L421.7,23 L427.4,20.1 L433.1,16.5 L438.8,13.6 L444.5,14.2 L450.2,21.9 L455.9,8 L461.6,16.2 L467.3,20.4 L473,31 L478.7,32.3 L484.4,23.2 L490.1,33.6 L495.8,35 L501.5,32.1 L507.2,24.1 L512.9,20 L518.6,23.4 L524.3,18 L530,9.1 V100 H0 Z" fill="rgba(232,236,242,.07)"/>
+            <path d="M0,77.2 L5.7,74.4 L11.4,79.6 L17.1,75.2 L22.8,71 L28.5,66.2 L34.2,75.6 L39.9,72.9 L45.6,77 L51.3,83 L57,77.2 L62.7,76.6 L68.4,79.2 L74.1,76.8 L79.8,70.8 L85.5,71.2 L91.2,73.6 L96.9,81.1 L102.6,81 L108.3,72.9 L114,80.9 L119.7,79.9 L125.4,83.2 L131.1,87.2 L136.8,89.7 L142.5,87.7 L148.2,90.4 L153.9,86.1 L159.6,88 L165.3,90.2 L171,92 L176.7,89.9 L182.4,90.2 L188.1,86.7 L193.8,83.1 L199.5,81.8 L205.2,78 L210.9,77.9 L216.6,78.1 L222.3,81.6 L228,76.7 L233.7,79.8 L239.4,84.9 L245.1,87.4 L250.8,75.5 L256.5,77.6 L262.2,80.3 L267.8,74.8 L273.5,73.6 L279.2,70.9 L284.9,63.5 L290.6,69.4 L296.3,71.4 L302,64.6 L307.7,56.8 L313.4,52.9 L319.1,52.9 L324.8,49.4 L330.5,45.9 L336.2,41.2 L341.9,40.7 L347.6,41.1 L353.3,49.9 L359,46.7 L364.7,41.8 L370.4,33.2 L376.1,26.3 L381.8,26.7 L387.5,25.4 L393.2,22 L398.9,20.3 L404.6,22.8 L410.3,20.6 L416,21.7 L421.7,23 L427.4,20.1 L433.1,16.5 L438.8,13.6 L444.5,14.2 L450.2,21.9 L455.9,8 L461.6,16.2 L467.3,20.4 L473,31 L478.7,32.3 L484.4,23.2 L490.1,33.6 L495.8,35 L501.5,32.1 L507.2,24.1 L512.9,20 L518.6,23.4 L524.3,18 L530,9.1" fill="none" stroke="#A3ADBB" stroke-width="1.5"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- baseline_reference：纸面跟踪（示例 7 / 24 个月） -->
+      <div class="panel c5 only-baseline">
+        <div class="panel-head">
+          <h2>纸面跟踪 · 候选 vs B2</h2>
+          <span class="panel-hint">7 / 24 个月 · 纸面记录，非真实持仓</span>
+        </div>
+        <div class="traj">
+          <svg viewBox="0 0 530 244" role="img" aria-label="纸面跟踪净值（示例）：候选与 B2 固定五成，7 个月">
+            <line x1="34" y1="10" x2="522" y2="10" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
+            <line x1="34" y1="80" x2="522" y2="80" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
+            <line x1="34" y1="150" x2="522" y2="150" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
+            <line x1="34" y1="220" x2="522" y2="220" stroke="rgba(255,255,255,.10)" stroke-width="1"/>
+            <text x="28" y="14" text-anchor="end">1.06</text>
+            <text x="28" y="84" text-anchor="end">1.04</text>
+            <text x="28" y="154" text-anchor="end">1.02</text>
+            <text x="28" y="224" text-anchor="end">1.00</text>
+            <line x1="42" y1="24" x2="58" y2="24" stroke="#E8ECF2" stroke-width="1.5"/><text x="63" y="28">候选</text>
+            <line x1="100" y1="24" x2="116" y2="24" stroke="#7A8492" stroke-width="1"/><text x="121" y="28">B2 固定五成</text>
+            <path d="M34,220 L103.7,65 L173.4,58.1 L243.1,99.5 L312.9,84.7 L382.6,81.7 L452.3,21.1 L522,50.8" fill="none" stroke="#7A8492" stroke-width="1"/>
+            <path d="M34,220 L103.7,65 L173.4,58.1 L243.1,89.9 L312.9,76.7 L382.6,73.7 L452.3,12.9 L522,42.7" fill="none" stroke="#E8ECF2" stroke-width="1.5"/>
+            <circle cx="522" cy="42.7" r="3.5" fill="#0F131A" stroke="#E8ECF2" stroke-width="1.5"/>
+            <text x="34" y="238">2027-01</text>
+            <text x="312.9" y="238" text-anchor="middle">2027-04</text>
+            <text x="522" y="238" text-anchor="end">2027-07</text>
+            <rect class="hit" x="34" y="10" width="34.9" height="210" data-tip="<b>起点</b><br><span class='t2'>候选 1.000 · B2 1.000</span>"/>
+            <rect class="hit" x="68.9" y="10" width="69.7" height="210" data-tip="<b>2027-01 月末</b><br><span class='t2'>候选 1.044 · B2 1.044</span>"/>
+            <rect class="hit" x="138.6" y="10" width="69.7" height="210" data-tip="<b>2027-02 月末</b><br><span class='t2'>候选 1.046 · B2 1.046</span>"/>
+            <rect class="hit" x="208.3" y="10" width="69.7" height="210" data-tip="<b>2027-03 月末</b><br><span class='t2'>候选 1.037 · B2 1.034</span>"/>
+            <rect class="hit" x="278" y="10" width="69.7" height="210" data-tip="<b>2027-04 月末</b><br><span class='t2'>候选 1.041 · B2 1.039</span>"/>
+            <rect class="hit" x="347.7" y="10" width="69.7" height="210" data-tip="<b>2027-05 月末</b><br><span class='t2'>候选 1.042 · B2 1.040</span>"/>
+            <rect class="hit" x="417.4" y="10" width="69.7" height="210" data-tip="<b>2027-06 月末</b><br><span class='t2'>候选 1.059 · B2 1.057</span>"/>
+            <rect class="hit" x="487.1" y="10" width="34.9" height="210" data-tip="<b>2027-07 月末</b><br><span class='t2'>候选 1.051 · B2 1.048</span>"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- advice：纸面跟踪（示例 24 / 24 个月） -->
+      <div class="panel c5 only-advice">
+        <div class="panel-head">
+          <h2>纸面跟踪 · 候选 vs B2</h2>
+          <span class="panel-hint">24 / 24 个月 · 纸面记录，非真实持仓</span>
+        </div>
+        <div class="traj">
+          <svg viewBox="0 0 530 244" role="img" aria-label="纸面跟踪净值（示例）：候选与 B2 固定五成，24 个月">
+            <line x1="34" y1="10" x2="522" y2="10" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
+            <line x1="34" y1="62.5" x2="522" y2="62.5" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
+            <line x1="34" y1="115" x2="522" y2="115" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
+            <line x1="34" y1="167.5" x2="522" y2="167.5" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
+            <line x1="34" y1="220" x2="522" y2="220" stroke="rgba(255,255,255,.10)" stroke-width="1"/>
+            <text x="28" y="14" text-anchor="end">1.08</text>
+            <text x="28" y="66.5" text-anchor="end">1.06</text>
+            <text x="28" y="119" text-anchor="end">1.04</text>
+            <text x="28" y="171.5" text-anchor="end">1.02</text>
+            <text x="28" y="224" text-anchor="end">1.00</text>
+            <line x1="42" y1="24" x2="58" y2="24" stroke="#E8ECF2" stroke-width="1.5"/><text x="63" y="28">候选</text>
+            <line x1="100" y1="24" x2="116" y2="24" stroke="#7A8492" stroke-width="1"/><text x="121" y="28">B2 固定五成</text>
+            <path d="M34,220 L54.3,155.4 L74.7,93.8 L95,51.1 L115.3,108.6 L135.7,96.3 L156,106.9 L176.3,182.3 L196.7,197.2 L217,177.3 L237.3,189.4 L257.7,202.7 L278,202 L298.3,170.8 L318.7,142.3 L339,127.9 L359.3,104 L379.7,83 L400,130.3 L420.3,104.8 L440.7,118 L461,143.9 L481.3,133.6 L501.7,160.6 L522,191.6" fill="none" stroke="#7A8492" stroke-width="1"/>
+            <path d="M34,220 L54.3,155.4 L74.7,93.8 L95,51.1 L115.3,96.1 L135.7,85.2 L156,92.7 L176.3,168.5 L196.7,183.5 L217,163.5 L237.3,175.6 L257.7,189 L278,187.5 L298.3,161.5 L318.7,137.6 L339,125.1 L359.3,101.2 L379.7,80.2 L400,127.5 L420.3,101.9 L440.7,115.2 L461,135 L481.3,124.6 L501.7,151.7 L522,182.8" fill="none" stroke="#E8ECF2" stroke-width="1.5"/>
+            <circle cx="522" cy="182.8" r="3.5" fill="#0F131A" stroke="#E8ECF2" stroke-width="1.5"/>
+            <text x="34" y="238">2027-01</text>
+            <text x="278" y="238" text-anchor="middle">2028-01</text>
+            <text x="522" y="238" text-anchor="end">2028-12</text>
+            <rect class="hit" x="34" y="10" width="10.2" height="210" data-tip="<b>起点</b><br><span class='t2'>候选 1.000 · B2 1.000</span>"/>
+            <rect class="hit" x="44.2" y="10" width="20.3" height="210" data-tip="<b>2027-01 月末</b><br><span class='t2'>候选 1.025 · B2 1.025</span>"/>
+            <rect class="hit" x="64.5" y="10" width="20.3" height="210" data-tip="<b>2027-02 月末</b><br><span class='t2'>候选 1.048 · B2 1.048</span>"/>
+            <rect class="hit" x="84.8" y="10" width="20.3" height="210" data-tip="<b>2027-03 月末</b><br><span class='t2'>候选 1.064 · B2 1.064</span>"/>
+            <rect class="hit" x="105.1" y="10" width="20.3" height="210" data-tip="<b>2027-04 月末</b><br><span class='t2'>候选 1.047 · B2 1.042</span>"/>
+            <rect class="hit" x="125.5" y="10" width="20.3" height="210" data-tip="<b>2027-05 月末</b><br><span class='t2'>候选 1.051 · B2 1.047</span>"/>
+            <rect class="hit" x="145.8" y="10" width="20.3" height="210" data-tip="<b>2027-06 月末</b><br><span class='t2'>候选 1.048 · B2 1.043</span>"/>
+            <rect class="hit" x="166.1" y="10" width="20.3" height="210" data-tip="<b>2027-07 月末</b><br><span class='t2'>候选 1.020 · B2 1.014</span>"/>
+            <rect class="hit" x="186.5" y="10" width="20.3" height="210" data-tip="<b>2027-08 月末</b><br><span class='t2'>候选 1.014 · B2 1.009</span>"/>
+            <rect class="hit" x="206.8" y="10" width="20.3" height="210" data-tip="<b>2027-09 月末</b><br><span class='t2'>候选 1.022 · B2 1.016</span>"/>
+            <rect class="hit" x="227.1" y="10" width="20.3" height="210" data-tip="<b>2027-10 月末</b><br><span class='t2'>候选 1.017 · B2 1.012</span>"/>
+            <rect class="hit" x="247.5" y="10" width="20.3" height="210" data-tip="<b>2027-11 月末</b><br><span class='t2'>候选 1.012 · B2 1.007</span>"/>
+            <rect class="hit" x="267.8" y="10" width="20.3" height="210" data-tip="<b>2027-12 月末</b><br><span class='t2'>候选 1.012 · B2 1.007</span>"/>
+            <rect class="hit" x="288.1" y="10" width="20.3" height="210" data-tip="<b>2028-01 月末</b><br><span class='t2'>候选 1.022 · B2 1.019</span>"/>
+            <rect class="hit" x="308.5" y="10" width="20.3" height="210" data-tip="<b>2028-02 月末</b><br><span class='t2'>候选 1.031 · B2 1.030</span>"/>
+            <rect class="hit" x="328.8" y="10" width="20.3" height="210" data-tip="<b>2028-03 月末</b><br><span class='t2'>候选 1.036 · B2 1.035</span>"/>
+            <rect class="hit" x="349.1" y="10" width="20.3" height="210" data-tip="<b>2028-04 月末</b><br><span class='t2'>候选 1.045 · B2 1.044</span>"/>
+            <rect class="hit" x="369.5" y="10" width="20.3" height="210" data-tip="<b>2028-05 月末</b><br><span class='t2'>候选 1.053 · B2 1.052</span>"/>
+            <rect class="hit" x="389.8" y="10" width="20.3" height="210" data-tip="<b>2028-06 月末</b><br><span class='t2'>候选 1.035 · B2 1.034</span>"/>
+            <rect class="hit" x="410.1" y="10" width="20.3" height="210" data-tip="<b>2028-07 月末</b><br><span class='t2'>候选 1.045 · B2 1.044</span>"/>
+            <rect class="hit" x="430.5" y="10" width="20.3" height="210" data-tip="<b>2028-08 月末</b><br><span class='t2'>候选 1.040 · B2 1.039</span>"/>
+            <rect class="hit" x="450.8" y="10" width="20.3" height="210" data-tip="<b>2028-09 月末</b><br><span class='t2'>候选 1.032 · B2 1.029</span>"/>
+            <rect class="hit" x="471.1" y="10" width="20.3" height="210" data-tip="<b>2028-10 月末</b><br><span class='t2'>候选 1.036 · B2 1.033</span>"/>
+            <rect class="hit" x="491.5" y="10" width="20.3" height="210" data-tip="<b>2028-11 月末</b><br><span class='t2'>候选 1.026 · B2 1.023</span>"/>
+            <rect class="hit" x="511.8" y="10" width="10.2" height="210" data-tip="<b>2028-12 月末</b><br><span class='t2'>候选 1.014 · B2 1.011</span>"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- 关键指标速览（三态相同） -->
+    <div class="grid">
+      <div class="panel c2 tile"><div class="label">PMI</div><div class="v num">50.3</div><div class="s">荣枯线上 · 环比 +0.2</div></div>
+      <div class="panel c2 tile"><div class="label">CPI 同比</div><div class="v num">+0.2<small>%</small></div><div class="s">前值 +0.1%</div></div>
+      <div class="panel c2 tile"><div class="label">社融存量同比</div><div class="v num">8.1<small>%</small></div><div class="s">脉冲 −0.4pp</div></div>
+      <div class="panel c2 tile"><div class="label">10Y 国债</div><div class="v num">1.72<small>%</small></div><div class="s">近 3 月 −8bp</div></div>
+      <div class="panel c2 tile"><div class="label">ERP</div><div class="v num">6.05<small>%</small></div><div class="s">近 5 年分位 82%</div></div>
+      <div class="panel c2 tile"><div class="label">沪深300 PE(TTM)</div><div class="v num">12.9</div><div class="s">近 5 年分位 38%</div></div>
+    </div>
+  </section>
+
+  <!-- ======================= 其余模块占位 ======================= -->
+  <section id="tab-placeholder" hidden>
+    <div class="grid">
+      <div class="panel c12 placeholder">
+        <b><span id="ph-name">仓位</span>模块</b>
+        本原型只实现总览首屏，此模块为占位。
+        <div><button class="link-btn" id="ph-back">返回总览</button></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer">
+    <span>综合分与因子分位是研究指标，不映射仓位，不构成投资建议。</span>
+    <span class="only-research">候选尚未验证，面板不给仓位建议。</span>
+    <span class="only-baseline">基线参考不是建议，也不是最优策略声明。</span>
+    <span class="only-advice">建议基于 24 个月纸面跟踪，统计效力弱，通过是必要非充分条件。</span>
+    <span>本页全部数值为示例数据，仅用于界面评审。</span>
+  </div>
+</main>
+
+<div id="tip" role="tooltip"></div>
+
+<script>
+(function () {
+  // 三态切换（原型演示）：正式实现由 panel_state.position_mode 驱动（factor-spec-v2 §7.2），界面不提供开关。
+  var modeBtns = Array.prototype.slice.call(document.querySelectorAll('.ms-btn'));
+  function setMode(mode) {
+    document.body.setAttribute('data-mode', mode);
+    modeBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === mode)); });
+  }
+  modeBtns.forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.mode); }); });
+
+  // 标签切换：其余模块只显示占位
+  var names = { position: '仓位', factors: '因子', percentile: '分位', backtest: '回测', clock: '时钟', data: '数据' };
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+  var overview = document.getElementById('tab-overview');
+  var placeholder = document.getElementById('tab-placeholder');
+  var phName = document.getElementById('ph-name');
+
+  function show(key) {
+    tabs.forEach(function (t) { t.setAttribute('aria-selected', String(t.dataset.tab === key)); });
+    overview.hidden = key !== 'overview';
+    placeholder.hidden = key === 'overview';
+    if (key !== 'overview') phName.textContent = names[key];
+  }
+  tabs.forEach(function (t) { t.addEventListener('click', function () { show(t.dataset.tab); }); });
+  document.getElementById('ph-back').addEventListener('click', function () { show('overview'); });
+
+  // 悬停说明：无动画、无阴影
+  var tip = document.getElementById('tip');
+  document.addEventListener('mouseover', function (e) {
+    var el = e.target.closest ? e.target.closest('[data-tip]') : null;
+    if (!el) return;
+    tip.innerHTML = el.getAttribute('data-tip');
+    tip.style.opacity = '1';
+  });
+  document.addEventListener('mousemove', function (e) {
+    if (tip.style.opacity !== '1') return;
+    var x = e.clientX + 14, y = e.clientY + 14;
+    var w = tip.offsetWidth, h = tip.offsetHeight;
+    if (x + w > window.innerWidth - 8) x = e.clientX - w - 14;
+    if (y + h > window.innerHeight - 8) y = e.clientY - h - 14;
+    tip.style.left = x + 'px';
+    tip.style.top = y + 'px';
+  });
+  document.addEventListener('mouseout', function (e) {
+    var el = e.target.closest ? e.target.closest('[data-tip]') : null;
+    if (el) tip.style.opacity = '0';
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# 免费数据源抓取辅助脚本的依赖（Windows，Python 3.13 实测）。
+# 全部锁定到实测版本：这些免费源随上游变动频繁，版本漂移会让解析静默错位。
+# 运行时还会校验 akshare 版本必须等于 scripts/python/free_sources.py 里的 AKSHARE_PINNED。
+# 完整传递依赖锁定见 requirements.lock.txt（pip install -r requirements.lock.txt 可完全复现）。
+akshare==1.18.56
+pandas==3.0.2
+requests==2.33.1
+beautifulsoup4==4.14.3
+lxml==6.1.0
+openpyxl==3.1.5
+xlrd==2.0.2

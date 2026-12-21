@@ -1,0 +1,34 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "CommonJS",
+    "moduleResolution": "node",
+    "lib": ["ES2020"],
+    "outDir": "dist-phase2",
+    "rootDir": ".",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "sourceMap": false,
+    "types": ["node"]
+  },
+  "include": [
+    "phase2/**/*.ts",
+    "electron/database.ts",
+    "shared/**/*.ts",
+    "scripts/util.ts",
+    "scripts/types.ts",
+    "scripts/ingest.ts",
+    "scripts/release.ts",
+    "scripts/gaps.ts",
+    "scripts/lock.ts",
+    "scripts/tushare.ts",
+    "scripts/python.ts",
+    "scripts/validate.ts",
+    "scripts/incremental.ts",
+    "scripts/tushare-sources.ts",
+    "scripts/free-sources.ts",
+    "scripts/sync.ts"
+  ]
+}

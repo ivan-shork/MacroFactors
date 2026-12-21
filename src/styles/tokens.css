@@ -1,0 +1,68 @@
+/* ============================================================
+   设计 token（docs/design-spec.md §2 §3 §4；与 docs/prototype/overview.html :root 一致）
+   组件样式只引用变量；图表从 CSS 变量读取颜色（src/charts/chartTheme.ts）。
+   ============================================================ */
+:root {
+  /* 中性底色 */
+  --bg-0: #0A0D12;
+  --bg-1: #0F131A;
+  --bg-2: #151A23;
+  --bg-3: #1C222D;
+  --line-1: rgba(255, 255, 255, 0.06);
+  --line-2: rgba(255, 255, 255, 0.10);
+  --line-3: rgba(255, 255, 255, 0.18);
+  --text-1: #E8ECF2;
+  --text-2: #A3ADBB;
+  --text-3: #7A8492;
+  --text-disabled: #4A5361;
+
+  /* 数据语义色：冷＝利多仓位（偏低），热＝利空仓位（偏高） */
+  --cold-3: #5B9BFF;
+  --cold-2: #3F6FB8;
+  --cold-1: rgba(91, 155, 255, 0.14);
+  --neutral: #8A94A3;
+  --warm-3: #F0A23C;
+  --warm-2: #B8792A;
+  --warm-1: rgba(240, 162, 60, 0.14);
+  --error: #EE6C62;
+
+  /* 色带底色（§2.1 分位五档） */
+  --band-cold-strong: rgba(91, 155, 255, 0.14);
+  --band-cold: rgba(91, 155, 255, 0.07);
+  --band-neutral: rgba(255, 255, 255, 0.04);
+  --band-warm: rgba(240, 162, 60, 0.12);
+
+  /* 字体（§3.1：Geist / Geist Mono 随包打包，见 fonts.css；中文走系统回退链） */
+  --font-ui: 'HarmonyOS Sans SC', 'MiSans', 'PingFang SC', 'Microsoft YaHei UI', 'Segoe UI', system-ui, sans-serif;
+  --font-num: 'Geist', 'Inter', 'Segoe UI Variable', 'Segoe UI', var(--font-ui);
+  --font-mono: 'Geist Mono', 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
+
+  /* 字阶（§3.2） */
+  --fs-display: 88px;
+  --fs-xl: 56px;
+  --fs-l: 32px;
+  --fs-m: 24px;
+  --fs-h2: 15px;
+  --fs-body: 13px;
+  --fs-label: 12px;
+  --fs-micro: 11px;
+
+  /* 间距（4 的倍数）与圆角（只有三档） */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-7: 32px;
+  --s-8: 40px;
+  --s-9: 56px;
+  --r-panel: 10px;
+  --r-control: 6px;
+  --r-tag: 4px;
+
+  /* 动效（§7） */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --t-hover: 120ms var(--ease);
+  --t-panel: 200ms var(--ease);
+}

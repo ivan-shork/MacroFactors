@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dist-electron/
+dist-scripts/
+dist-phase2/
+data/
+*.log
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc

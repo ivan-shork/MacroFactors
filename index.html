@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- 内容安全策略：生产构建原样保留（connect-src 只有 'self'，不允许任何本机端口或外网连接）。
+         开发态由 vite.config.ts 的 cspDevNonce 插件在 serve 时追加 Vite 热更新连接的来源与一次性 nonce，不写在这里。
+         'unsafe-inline' 仅用于 style：React 会写元素内联样式；脚本不允许内联。 -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'"
+    />
+    <title>A股宏观多因子分析系统</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

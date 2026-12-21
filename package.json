@@ -1,0 +1,52 @@
+{
+  "name": "macro-factors",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A股宏观多因子分析系统 — 阶段一数据层 + 阶段二计算层/回测（factor-spec-v1）",
+  "main": "dist-electron/electron/main.js",
+  "scripts": {
+    "dev": "npm run build:electron && npm run build:scripts && concurrently -k \"vite\" \"wait-on tcp:5173 && cross-env VITE_DEV=1 electron .\"",
+    "build": "npm run build:electron && vite build",
+    "build:electron": "tsc -p tsconfig.electron.json",
+    "build:scripts": "tsc -p tsconfig.scripts.json",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.electron.json --noEmit && tsc -p tsconfig.scripts.json --noEmit",
+    "sync": "npm run build:scripts && cross-env ELECTRON_RUN_AS_NODE=1 electron dist-scripts/scripts/sync.js",
+    "sync:full": "npm run build:scripts && cross-env ELECTRON_RUN_AS_NODE=1 electron dist-scripts/scripts/sync.js --full",
+    "sync:reset": "npm run build:scripts && cross-env ELECTRON_RUN_AS_NODE=1 electron dist-scripts/scripts/sync.js reset",
+    "test": "npm run build:scripts && cross-env ELECTRON_RUN_AS_NODE=1 electron dist-scripts/tests/run.js",
+    "test:python": "python -m unittest discover -s tests/python",
+    "postinstall": "electron-builder install-app-deps",
+    "build:phase2": "tsc -p tsconfig.phase2.json",
+    "phase2": "npm run build:phase2 && cross-env ELECTRON_RUN_AS_NODE=1 electron dist-phase2/phase2/cli.js",
+    "compute": "npm run phase2 -- compute",
+    "backtest": "npm run phase2 -- backtest",
+    "fetch:etf": "npm run phase2 -- fetch-etf",
+    "ingest:afre": "npm run phase2 -- ingest-afre",
+    "bootstrap": "npm run phase2 -- bootstrap --write",
+    "test:phase2": "npm run build:phase2 && cross-env ELECTRON_RUN_AS_NODE=1 electron dist-phase2/phase2/tests/run.js",
+    "v2:battery": "npm run phase2 -- backtest --sample=in --v2",
+    "forward-track": "npm run phase2 -- forward-track"
+  },
+  "dependencies": {
+    "@fontsource/geist-mono": "5.3.1",
+    "@fontsource/geist-sans": "5.3.1",
+    "better-sqlite3": "9.6.0",
+    "echarts": "5.6.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.8",
+    "@types/node": "^20.11.0",
+    "@types/react": "^18.2.48",
+    "@types/react-dom": "^18.2.18",
+    "@vitejs/plugin-react": "^4.2.1",
+    "concurrently": "^8.2.2",
+    "cross-env": "^7.0.3",
+    "electron": "28.3.3",
+    "electron-builder": "^24.9.1",
+    "typescript": "^5.3.3",
+    "vite": "^5.0.12",
+    "wait-on": "^7.2.0"
+  }
+}
