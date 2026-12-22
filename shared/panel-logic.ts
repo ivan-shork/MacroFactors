@@ -5,6 +5,7 @@
  * 这里单独留一份是为了让渲染进程不引入 Node 模块。
  */
 import type {
+  DirectionLabel,
   FactorSnapshot,
   FactorStatus,
   FreshnessInfo,
@@ -35,7 +36,7 @@ export const FACTOR_STATUS_LABEL: Record<FactorStatus, string> = {
 export const FACTOR_NOTES: Record<string, string[]> = {
   erp: ['PE 口径：Tushare 自算滚动市盈率，非中证官方。', '历史起点 2006-03-01；窗口 750 个可用观测，按中位秩算分位。'],
   bond_yield_10y_trend: ['有向原值 = −(10Y − 63 个可用观测前)，数值越大表示利率下行越多。', '中债收益率按“不晚于当日的最近一条”取值；窗口 750 个可用观测。'],
-  margin_sentiment: ['反向因子：融资余额占全 A 流通市值越高越偏热（利空）。', '固定滞后 T−1 使用；只用沪深两市，不含北交所；历史起点 2013-01-04。'],
+  margin_sentiment: ['反向因子：融资余额占全 A 流通市值越高越利空（反向）。', '固定滞后 T−1 使用；只用沪深两市，不含北交所；历史起点 2013-01-04。'],
   pmi: ['制造业 PMI 原值，荣枯线 50。', '月频窗口 36 个月；发布日后第 1 个交易日可用。', '“新订单 − 产成品库存”缺口不进 v1。'],
   ppi_yoy: ['官方 PPI 同比原值。', '月频窗口 36 个月；发布日后第 1 个交易日可用。'],
   afre_impulse: ['口径：2019-11 及以前为央行报告首次发布口径，2019-12 起为现行口径；脉冲两端必须同口径。', '历史起点 2016-12；月频窗口 36 个月。'],
@@ -189,14 +190,15 @@ export function temperatureOf(z: number | null | undefined): { label: string; to
   return { label: '极热', tone: 'warm' }
 }
 
-/** 分位五档：1 极热(0–20)、2 偏热(20–40)、3 中性(40–60)、4 偏冷(60–80)、5 极冷(80–100) */
-export function bandOf(percentile: number | null | undefined): { band: number; tone: Tone; label: string } | null {
+/** 分位五档方向词（D9 / design-spec §2.1）：1 强利空(0–20)、2 利空(20–40)、3 中性(40–60)、4 利多(60–80)、5 强利多(80–100)。
+ * 只改显示文案；band 与内部 tone（cold=蓝/利多方向、warm=琥珀/利空方向）不变，冷/热只留给综合分 temperatureOf。 */
+export function bandOf(percentile: number | null | undefined): { band: number; tone: Tone; label: DirectionLabel } | null {
   if (percentile === null || percentile === undefined || !Number.isFinite(percentile)) return null
-  if (percentile >= 80) return { band: 5, tone: 'cold', label: '极冷，强利多' }
-  if (percentile >= 60) return { band: 4, tone: 'cold', label: '偏冷，利多' }
+  if (percentile >= 80) return { band: 5, tone: 'cold', label: '强利多' }
+  if (percentile >= 60) return { band: 4, tone: 'cold', label: '利多' }
   if (percentile >= 40) return { band: 3, tone: 'neutral', label: '中性' }
-  if (percentile >= 20) return { band: 2, tone: 'warm', label: '偏热，利空' }
-  return { band: 1, tone: 'warm', label: '极热，强利空' }
+  if (percentile >= 20) return { band: 2, tone: 'warm', label: '利空' }
+  return { band: 1, tone: 'warm', label: '强利空' }
 }
 
 /** 方向归类：≥60 利多，<40 利空，其余中性（与五档色带一致） */
@@ -616,8 +618,8 @@ export function buildReasons(factors: FactorSnapshot[]): { lead: string; items: 
     : ''
   let lead: string
   if (supportText && pressureText) lead = `${supportText}支撑，${pressureText}压制。`
-  else if (supportText) lead = `${supportText}支撑，暂无偏热因子。`
-  else if (pressureText) lead = `暂无偏冷因子，${pressureText}压制。`
+  else if (supportText) lead = `${supportText}支撑，暂无利空因子。`
+  else if (pressureText) lead = `暂无利多因子，${pressureText}压制。`
   else lead = '各因子分位居中，方向不显著。'
 
   const picked: FactorSnapshot[] = []
@@ -635,7 +637,7 @@ export function buildReasons(factors: FactorSnapshot[]): { lead: string; items: 
     valueText: `${f.valueText}${f.valueUnit}`,
     percentileText: `分位 ${f.percentileText}`,
     tone: toneOf(f),
-    effect: signalEffect(signalOf(f.percentile)),
+    effect: bandOf(f.percentile)?.label ?? signalEffect(signalOf(f.percentile)),
   }))
   return { lead, items }
 }

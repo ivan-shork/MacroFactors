@@ -497,14 +497,14 @@ FROM v_macro_pit WHERE indicator IN ('pmi','ppi_yoy','afre_stock_yoy') ORDER BY 
 |---|---|
 | 导航壳 + 顶栏 | 文字标签（总览 / 仓位 / 因子 / 分位 / 回测 / 时钟 / 数据）；右侧数据基准日 + 新鲜度点 + 刷新按钮；窗口 1440×932、最小 1280×800；`:root` tokens 来自原型（`src/styles/tokens.css`），Geist / Geist Mono woff2 随包打包（`fonts.css`），中文走规范回退链 |
 | 总览首屏 | 两种形态由 `positionMode` 一个状态标志切换：**research（当前）**＝综合分 88px 主角 + 温度标签（位置描述，不对应仓位）+ 近 5 年百分位/中位数轨 + 验证状态区（五条判定 ✓/✗ + 关键数值 + 这意味着/解锁条件）+ 为什么 + 因子贡献 + 综合分走势 + 6 张速览卡；**full（判定通过时）**＝最终单点仓位 88px（风控叠加后）+ 64px 综合分/阈值轨/距升改档 + 仓位刻度尺（阈值按 m、s 现算；滞回带 ±0.25σ 各占相邻档带宽 1/4；执行单点 1.5/3.5/5/7/9 成；档位 hover 说明）+ 建议仓位轨迹 + 下次评估；research 下刻度尺/档位/成/仓位轨迹不渲染（含 hover/tooltip） |
-| 因子详情 | 6 因子按类别分组（组标题吸顶）：因子/方向、当前值（按各因子口径格式化）、滚动分位（0–100 五档色带细轨 + 游标 + 数值 + 温度）、权重（等权 16.7%）、数据日期 + 来源、状态（正常/过期/窗口未满/缺失）；点击行展开近 5 年单因子历史图（上子图原值、下子图滚动分位 0–100 色带 + 80/60/40/20 阈值线 + 当前点圆环，ECharts 5）与计算口径/数据局限；同时只展开一行 |
+| 因子详情 | 6 因子按类别分组（组标题吸顶）：因子/方向、当前值（按各因子口径格式化）、滚动分位（0–100 五档色带细轨 + 游标 + 数值 + 五档方向词：强利空 / 利空 / 中性 / 利多 / 强利多）、权重（等权 16.7%）、数据日期 + 来源、状态（正常/过期/窗口未满/缺失）；点击行展开近 5 年单因子历史图（上子图原值、下子图滚动分位 0–100 色带 + 80/60/40/20 阈值线 + 当前点圆环，ECharts 5）与计算口径/数据局限；同时只展开一行 |
 | 历史分位与宏观指标 | 3/5/10 年时间范围切换；6 张因子分位小多图（ECharts 分位色带 + 阈值线 + 当前点，同组十字准星联动）；速览卡（PMI 荣枯线、CPI 同比、社融存量同比、10Y 国债、ERP、沪深300 PE 分位）；6 张宏观指标图（制造业 PMI 50 荣枯线、CPI 同比 0 轴、M1−M2 剪刀差 0 轴、社融存量同比、10Y 国债收益率、沪深300 PE(TTM)） |
 | 数据源状态与决策日志 | 左：20 个数据源状态（异常置顶并默认展开；来源/表·接口/覆盖区间/行数/校验/备注；LPR 回退 akshare 备注、两融「数据截至 T−1」；点行展开）+「立即同步」（主进程 spawn 异步同步脚本，逐源进度事件 + 进度条；锁占用时友好提示不启动）；右：signal_log 最近 24 期决策快照（日期/综合分/档位/仓位/理由/事后收益（沪深300）），点击展开各因子分位、m/s/z、风控叠加、数据截止与完整理由；research 下常驻标注「研究记录，非执行建议」，表头注明（研究），行内理由做去执行化处理 |
 | 仓位 / 回测 / 时钟 | 无仓位模式下「仓位」页只保留验证状态说明；完整模式给出占位说明；「回测」「时钟」在阶段三为占位，阶段四已按 design-spec §5.5/§5.6 实现（见 §12.3） |
 
 ### 10.2 工程与文件
 
-- `shared/panel-types.ts`：IPC 数据契约；`shared/panel-logic.ts`：纯逻辑（闸门 `resolvePositionMode`、温度/色带/信号、刻度尺几何、判定摘要、因子格式化、理由、新鲜度、去执行化文案）；`shared/sync-progress.ts`：同步进度事件与 stdout 行解析（`friendlyLockMessage`）。
+- `shared/panel-types.ts`：IPC 数据契约；`shared/panel-logic.ts`：纯逻辑（闸门 `resolvePositionMode`、综合分温度/因子方向五档/色带/信号、刻度尺几何、判定摘要、因子格式化、理由、新鲜度、去执行化文案）；`shared/sync-progress.ts`：同步进度事件与 stdout 行解析（`friendlyLockMessage`）。
 - `electron/panel-data.ts`：主进程只读查询（`loadVerdict` / `loadOverview` / `loadFactors` / `loadMacro` / `loadDataStatus`）；`electron/sync-runner.ts`：手动同步 spawn + 进度广播（同时间只允许一个）；`electron/ipc.ts`：新增 `macro:getOverview`、`macro:getVerdict`、`macro:getFactors`、`macro:getMacro`、`macro:getDataStatus`、`macro:startSync`；`electron/preload.ts`：contextBridge 暴露对应方法与 `onSyncProgress`；`electron/status.ts`：SourceStatus 增加备注摘要/接口名。
 - 渲染层：`src/styles/{tokens,fonts,app}.css`、`src/charts/{chartTheme.ts,EChart.tsx}`（ECharts 5 按需引入 + 单一主题，颜色运行时读 CSS 变量，无渐变/阴影）、`src/components/ui.tsx`、`src/modules/{Overview,Factors,Percentiles,DataStatus}.tsx`、`src/App.tsx`。
 - 闸门口径：`backtest_judgement` 中 `segment='main5' AND criterion='verdict_main_passed'`，取当前规格版本（`factor_spec` 的 `spec_version`）最近一次且有 `backtest_run` 可核对规格的正式判定；`passed=1` → `full`；`passed=0`、无判定或仅有旧规格判定 → `research`（缺省不给仓位）。生效策略：同组 `inc6.increment_keep_afre=1` 且库内有 inc6 信号 → `inc6`（六因子），否则 `main5`。
@@ -703,3 +703,16 @@ Copy-Item "$env:APPDATA\MacroFactors\backup\<备份文件>" "$env:APPDATA\MacroF
 - `phase2` CLI（`prune-raw` 等运维命令）仍在源码仓库通过 `npm run phase2 -- …` 运行，未独立打进安装包；与界面使用同一权威库。
 - 安装包未代码签名（`signAndEditExecutable: false`），其他机器首次运行可能触发 SmartScreen 提示；交互式 NSIS 安装向导未在本轮自动点击验证（使用同一载荷的 `win-unpacked` 无头实机自检）。
 - 跨平台打包配置只验证了 Windows x64；macOS/Linux 路径解析已有单测但未出对应安装包。
+
+
+---
+
+## 13. 文案修正：因子温度词改方向直白表述（D9，2026-12-22）
+
+主人批准（item 22，design-spec D9 / §2.1 / §5.3 / §8 / §9，原型 `docs/prototype/overview.html` 同步）：
+
+- **因子分位五档**（`shared/panel-logic.ts` `bandOf`，边界 20/40/60/80，内部 `band` 与 `tone` 颜色映射不变：蓝＝利多方向、琥珀＝利空方向）：0–20 **强利空**、20–40 **利空**、40–60 **中性**、60–80 **利多**、80–100 **强利多**；移除「极冷/偏冷/偏热/极热」因子温度词（例：PPI 同比 99% 分位显示「强利多」而非「极冷」）。
+- **综合分温度保留**：`temperatureOf`（Z 档）仍为极冷 / 偏冷 / 中性 / 偏热 / 极热，仅用于综合分，近 5 年分布的位置描述注脚常驻（`「{温度}」是综合分在近 5 年分布中的位置描述，不映射仓位。`）。
+- **UI 落地**：因子详情分位列的方向词用语义色（利多/强利多 `--cold-3`、利空/强利空 `--warm-3`、中性 `--text-2`，12px 无背景）；总览「为什么」理由方向词按五档（如 `强利多 / 利多 / 利空`）；总览「因子贡献」新增「方向」列（与原型一致）；历史分位小图副标题使用方向词；`margin_sentiment` 数据局限与「为什么」在单边情形下的提示语改为「越利空」「暂无利空因子 / 暂无利多因子」，不再出现因子冷/热。
+- **边界**：仅显示文案；不改任何计算、分位、闸门、`signal_log` 研究记录口径与 v2 冻结/跟踪账本；新文案为 `强利空/利空/中性/利多/强利多`，不命中无仓位模式禁用词（`建议/仓位/档位/成`）。
+- **测试与截图**：`tests/panel-logic.test.ts` 与 `tests/panel-data.test.ts` 更新为五档方向断言（含边界、无冷/热、禁用词检查、理由方向词、单边提示语）；`npm test` 102 项、`npm run test:phase2` 69 项、`npm run test:python` 24 项全绿；`typecheck`/`build` 通过。截图见 `data/snap/overview-item22.png`、`factors-item22.png`。

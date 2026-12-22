@@ -12,11 +12,6 @@ const SUBTLE_STATUS: Record<string, { tone: 'ok' | 'warn' | 'bad'; cls: string }
   missing: { tone: 'bad', cls: 'bad' },
 }
 
-function shortBand(bandLabel: string | null): string {
-  if (!bandLabel) return ''
-  return bandLabel.split('，')[0]
-}
-
 function FactorRow({
   f,
   expanded,
@@ -34,6 +29,7 @@ function FactorRow({
     [expanded, f, tokens],
   )
   const pctLeft = f.percentile !== null ? Math.max(0, Math.min(100, f.percentile)) : 0
+  const bandTone = f.percentileTone === 'cold' ? 'cold' : f.percentileTone === 'warm' ? 'warm' : 'neutral'
   return (
     <div className="factor-item">
       <button
@@ -66,7 +62,7 @@ function FactorRow({
             {f.percentile !== null && <i className="pct-cursor" style={{ left: `${pctLeft}%` }} />}
           </span>
           <span className="pct-val num">{f.percentileText}</span>
-          <span className="pct-tag">{shortBand(f.bandLabel)}</span>
+          <span className={`pct-tag ${bandTone}`}>{f.bandLabel ?? ''}</span>
         </span>
         <span className="num" style={{ textAlign: 'right', color: 'var(--text-2)', fontSize: 12 }}>
           等权 {(f.weight * 100).toFixed(1)}%

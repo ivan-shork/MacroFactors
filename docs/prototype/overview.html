@@ -215,7 +215,7 @@ body[data-mode="advice"] .only-score { display: none !important; }
 
 /* ---------- 因子贡献（§5.2） ---------- */
 .factors { padding: var(--s-2) var(--s-5) var(--s-4); }
-.f-row { display: grid; grid-template-columns: 148px 1fr 44px 44px; align-items: center; gap: var(--s-3); height: 38px; }
+.f-row { display: grid; grid-template-columns: 148px 1fr 44px 44px 52px; align-items: center; gap: var(--s-3); height: 38px; }
 .f-head { height: 22px; font-size: 11px; color: var(--text-3); }
 .f-head span:nth-child(n+3) { text-align: right; }
 .f-name { color: var(--text-1); line-height: 1.3; white-space: nowrap; }
@@ -227,6 +227,10 @@ body[data-mode="advice"] .only-score { display: none !important; }
 .f-bar i.warm { right: 50%; background: var(--warm-3); }
 .f-pct { text-align: right; color: var(--text-2); font-size: 12px; }
 .f-dev { text-align: right; color: var(--text-1); }
+.f-dir { text-align: right; font-size: 12px; }
+.f-dir.cold { color: var(--cold-3); }
+.f-dir.warm { color: var(--warm-3); }
+.f-dir.neutral { color: var(--text-2); }
 
 /* ---------- 研究候选卡 / 纸面跟踪图 ---------- */
 .cand { padding: var(--s-3) var(--s-5) var(--s-4); }
@@ -348,7 +352,7 @@ body[data-mode="advice"] .only-score { display: none !important; }
               <span>100</span>
             </div>
             <div class="track-cap">竖线为标准化中位数 49.1 · 截至 2026-11-30 月末决策日</div>
-            <div class="note-line">「中性」是综合分在自身分布中的位置描述，不映射仓位。</div>
+            <div class="note-line">「中性」是综合分在近 5 年分布中的位置描述，不映射仓位。</div>
           </div>
 
           <div class="only-advice">
@@ -443,7 +447,7 @@ body[data-mode="advice"] .only-score { display: none !important; }
             <div class="label">为什么</div>
             <p class="lead">PPI 同比分位 99% 支撑，社融脉冲与 PMI 分位偏低压制。</p>
             <ul class="reasons">
-              <li><i class="dot cold"></i><span class="name">PPI 同比</span><span class="val num">+5.7%（2026-10）</span><span class="pct num">分位 99%</span><span class="eff cold">利多</span></li>
+              <li><i class="dot cold"></i><span class="name">PPI 同比</span><span class="val num">+5.7%（2026-10）</span><span class="pct num">分位 99%</span><span class="eff cold">强利多</span></li>
               <li><i class="dot warm"></i><span class="name">社融脉冲</span><span class="val num">−1.3pp（2026-10）</span><span class="pct num">分位 28%</span><span class="eff warm">利空</span></li>
               <li><i class="dot warm"></i><span class="name">PMI</span><span class="val num">49.3（2026-10）</span><span class="pct num">分位 32%</span><span class="eff warm">利空</span></li>
             </ul>
@@ -491,16 +495,16 @@ body[data-mode="advice"] .only-score { display: none !important; }
       <div class="panel c7">
         <div class="panel-head">
           <h2>因子贡献</h2>
-          <span class="panel-hint">相对中性（50 分位）的偏离，按绝对值排序 · 蓝＝利多 · 琥珀＝利空</span>
+          <span class="panel-hint">相对中性（50 分位）的偏离，按绝对值排序 · 蓝＝利多 · 琥珀＝利空 · 方向按分位五档</span>
         </div>
         <div class="factors">
-          <div class="f-row f-head"><span>因子 · 当前值</span><span></span><span>分位</span><span>偏离</span></div>
-          <div class="f-row"><span class="f-name">PPI 同比<small class="num">+5.7%（2026-10）</small></span><span class="f-bar"><i class="cold" style="width:48.6%"></i></span><span class="f-pct num">99%</span><span class="f-dev num">+49</span></div>
-          <div class="f-row"><span class="f-name">社融脉冲<small class="num">−1.3pp（2026-10）</small></span><span class="f-bar"><i class="warm" style="width:22.2%"></i></span><span class="f-pct num">28%</span><span class="f-dev num">−22</span></div>
-          <div class="f-row"><span class="f-name">PMI<small class="num">49.3（2026-10）</small></span><span class="f-bar"><i class="warm" style="width:18.1%"></i></span><span class="f-pct num">32%</span><span class="f-dev num">−18</span></div>
-          <div class="f-row"><span class="f-name">ERP<small class="num">5.68%</small></span><span class="f-bar"><i class="warm" style="width:12.5%"></i></span><span class="f-pct num">38%</span><span class="f-dev num">−12</span></div>
-          <div class="f-row"><span class="f-name">10Y 国债趋势<small class="num">近 3 月 −10bp</small></span><span class="f-bar"><i class="cold" style="width:12.3%"></i></span><span class="f-pct num">62%</span><span class="f-dev num">+12</span></div>
-          <div class="f-row"><span class="f-name">两融情绪（反向）<small class="num">两融余额占比 2.41%</small></span><span class="f-bar"><i class="warm" style="width:4.9%"></i></span><span class="f-pct num">45%</span><span class="f-dev num">−5</span></div>
+          <div class="f-row f-head"><span>因子 · 当前值</span><span></span><span>分位</span><span>偏离</span><span>方向</span></div>
+          <div class="f-row"><span class="f-name">PPI 同比<small class="num">+5.7%（2026-10）</small></span><span class="f-bar"><i class="cold" style="width:48.6%"></i></span><span class="f-pct num">99%</span><span class="f-dev num">+49</span><span class="f-dir cold">强利多</span></div>
+          <div class="f-row"><span class="f-name">社融脉冲<small class="num">−1.3pp（2026-10）</small></span><span class="f-bar"><i class="warm" style="width:22.2%"></i></span><span class="f-pct num">28%</span><span class="f-dev num">−22</span><span class="f-dir warm">利空</span></div>
+          <div class="f-row"><span class="f-name">PMI<small class="num">49.3（2026-10）</small></span><span class="f-bar"><i class="warm" style="width:18.1%"></i></span><span class="f-pct num">32%</span><span class="f-dev num">−18</span><span class="f-dir warm">利空</span></div>
+          <div class="f-row"><span class="f-name">ERP<small class="num">5.68%</small></span><span class="f-bar"><i class="warm" style="width:12.5%"></i></span><span class="f-pct num">38%</span><span class="f-dev num">−12</span><span class="f-dir warm">利空</span></div>
+          <div class="f-row"><span class="f-name">10Y 国债趋势<small class="num">近 3 月 −10bp</small></span><span class="f-bar"><i class="cold" style="width:12.3%"></i></span><span class="f-pct num">62%</span><span class="f-dev num">+12</span><span class="f-dir cold">利多</span></div>
+          <div class="f-row"><span class="f-name">两融情绪（反向）<small class="num">两融余额占比 2.41%</small></span><span class="f-bar"><i class="warm" style="width:4.9%"></i></span><span class="f-pct num">45%</span><span class="f-dev num">−5</span><span class="f-dir neutral">中性</span></div>
         </div>
       </div>
 

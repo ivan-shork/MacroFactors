@@ -471,9 +471,14 @@ test('总览数据：综合分、一致性、贡献排序、理由、新鲜度�
   assert.equal(erp.windowLabel, '750 个可用观测')
   assert.equal(erp.dataDate, '2026-11-30')
   assert.equal(erp.status, 'ok')
+  assert.equal(erp.bandLabel, '利多') // 70% → 方向词（D9；不是冷/热）
   const pmi = ov.factors.find((f) => f.factorName === 'pmi')!
   assert.equal(pmi.windowLabel, '36 个月')
   assert.equal(pmi.dataDate, '2026-11-02')
+  assert.equal(pmi.bandLabel, '中性')
+  assert.equal(ov.factors.find((f) => f.factorName === 'ppi_yoy')!.bandLabel, '强利多') // 85%
+  assert.equal(ov.factors.find((f) => f.factorName === 'margin_sentiment')!.bandLabel, '利空') // 35%
+  assert.ok(ov.factors.every((f) => !/[冷热]/.test(f.bandLabel ?? '')), '因子方向词不得含冷/热')
   const afre = ov.factors.find((f) => f.factorName === 'afre_impulse')!
   assert.ok(afre.notes.some((n) => n.includes('2019-12 起为现行口径')))
 
@@ -494,7 +499,7 @@ test('总览数据：综合分、一致性、贡献排序、理由、新鲜度�
   assert.deepEqual(
     ov.reasons.items.map((i) => [i.factorName, i.effect]),
     [
-      ['ppi_yoy', '利多'],
+      ['ppi_yoy', '强利多'],
       ['erp', '利多'],
       ['margin_sentiment', '利空'],
     ],

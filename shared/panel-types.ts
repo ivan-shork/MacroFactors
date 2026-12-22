@@ -7,6 +7,8 @@ import type { SyncLogRow } from './types'
 export type PositionMode = 'research' | 'full'
 export type FactorStatus = 'ok' | 'stale' | 'window_unfull' | 'missing'
 export type SignalKind = 'long' | 'short' | 'neutral'
+/** 因子分位五档方向词（design-spec D9 / §2.1；冷/热只留给综合分温度标签） */
+export type DirectionLabel = '强利空' | '利空' | '中性' | '利多' | '强利多'
 export type Tone = 'cold' | 'warm' | 'neutral' | 'muted' | 'error'
 export type RangeYears = 3 | 5 | 10
 
@@ -70,7 +72,7 @@ export interface FactorSnapshot {
   valueUnit: string
   valueSub: string
   percentileText: string
-  /** 五档色带：1 极热(0–20) … 3 中性(40–60) … 5 极冷(80–100) */
+  /** 五档方向色带：1 强利空(0–20) … 3 中性(40–60) … 5 强利多(80–100) */
   percentileBand: number | null
   percentileTone: Tone
   bandLabel: string | null
@@ -124,7 +126,7 @@ export interface ReasonItem {
   valueText: string
   percentileText: string
   tone: Tone
-  effect: '利多' | '利空' | '中性'
+  effect: DirectionLabel
 }
 
 export interface TrendPoint {

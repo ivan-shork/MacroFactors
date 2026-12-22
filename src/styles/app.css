@@ -815,7 +815,7 @@ button {
 }
 .reasons li {
   display: grid;
-  grid-template-columns: 10px 84px 1fr auto 34px;
+  grid-template-columns: 10px 84px 1fr auto 40px;
   align-items: baseline;
   gap: var(--s-2);
   padding: 3px 0;
@@ -842,6 +842,7 @@ button {
 .reasons .eff {
   font-size: var(--fs-label);
   text-align: right;
+  white-space: nowrap;
 }
 .eff.cold {
   color: var(--cold-3);
@@ -876,7 +877,7 @@ button {
 }
 .f-row {
   display: grid;
-  grid-template-columns: 148px 1fr 44px 44px;
+  grid-template-columns: 148px 1fr 44px 44px 52px;
   align-items: center;
   gap: var(--s-3);
   height: 38px;
@@ -938,6 +939,19 @@ button {
 .f-dev {
   text-align: right;
   color: var(--text-1);
+}
+.f-dir {
+  text-align: right;
+  font-size: var(--fs-label);
+}
+.f-dir.cold {
+  color: var(--cold-3);
+}
+.f-dir.warm {
+  color: var(--warm-3);
+}
+.f-dir.neutral {
+  color: var(--text-2);
 }
 
 /* ---------- 走势图（SVG / ECharts 容器） ---------- */
@@ -1126,8 +1140,17 @@ button {
   text-align: right;
 }
 .pct-tag {
-  font-size: var(--fs-micro);
-  color: var(--text-3);
+  font-size: var(--fs-label);
+  color: var(--text-2);
+}
+.pct-tag.cold {
+  color: var(--cold-3);
+}
+.pct-tag.warm {
+  color: var(--warm-3);
+}
+.pct-tag.neutral {
+  color: var(--text-2);
 }
 .factor-expand {
   padding: 0 var(--s-5) var(--s-4);

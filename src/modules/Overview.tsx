@@ -443,13 +443,14 @@ export default function Overview({
       </div>
 
       <div className="grid">
-        <Panel className="c7" title="因子贡献" hint="相对中性（50 分位）的偏离，按绝对值排序 · 蓝＝利多 · 琥珀＝利空">
+        <Panel className="c7" title="因子贡献" hint="相对中性（50 分位）的偏离，按绝对值排序 · 蓝＝利多 · 琥珀＝利空 · 方向按分位五档">
           <div className="factors">
             <div className="f-row f-head">
               <span>因子 · 当前值</span>
               <span />
               <span>分位</span>
               <span>偏离</span>
+              <span>方向</span>
             </div>
             {contributions.map((f) => {
               const dev = f.contribution
@@ -469,6 +470,13 @@ export default function Overview({
                   </span>
                   <span className="f-pct num">{f.percentileText}</span>
                   <span className="f-dev num">{dev === null ? '—' : fmtSigned(Math.round(dev), 0)}</span>
+                  <span
+                    className={`f-dir ${
+                      f.percentileTone === 'cold' ? 'cold' : f.percentileTone === 'warm' ? 'warm' : 'neutral'
+                    }`}
+                  >
+                    {f.bandLabel ?? '—'}
+                  </span>
                 </div>
               )
             })}

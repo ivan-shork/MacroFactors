@@ -71,6 +71,25 @@ test('综合分温度按 Z 的分布位置；色带按分位五档；信号按 6
   assert.equal(bandOf(80)?.tone, 'cold')
   assert.equal(bandOf(null), null)
 
+  // D9：因子分位五档用方向直白文案（冷/热只留给综合分温度）；内部 tone 映射不变
+  assert.equal(bandOf(100)?.label, '强利多')
+  assert.equal(bandOf(80)?.label, '强利多')
+  assert.equal(bandOf(79.9)?.label, '利多')
+  assert.equal(bandOf(60)?.label, '利多')
+  assert.equal(bandOf(40)?.label, '中性')
+  assert.equal(bandOf(20)?.label, '利空')
+  assert.equal(bandOf(19.9)?.label, '强利空')
+  assert.equal(bandOf(0)?.label, '强利空')
+  for (const p of [99, 80, 79.9, 60, 40, 20, 19.9, 0]) {
+    const lbl = bandOf(p)!.label
+    assert.ok(!/[冷热]/.test(lbl), `因子方向词不得含冷/热：${lbl}`)
+    assert.deepEqual(findExecutableWording(lbl), [], `方向词不得命中无仓位模式禁用词：${lbl}`)
+  }
+  assert.equal(bandOf(99)?.tone, 'cold')
+  assert.equal(bandOf(19.9)?.tone, 'warm')
+  assert.equal(temperatureOf(1.6)?.label, '极冷')
+  assert.ok(!bandOf(99)?.label.includes('极冷'))
+
   assert.equal(signalOf(60), 'long')
   assert.equal(signalOf(59.9), 'neutral')
   assert.equal(signalOf(40), 'neutral')
@@ -213,7 +232,7 @@ test('无仓位模式：signal_log.reason 去执行化后不含可执行口吻',
   assert.deepEqual(findExecutableWording(sanitizeResearchReason('综合分 66.8，Z 1.48（m 46.3，s 13.9）；档位 4：执行 70%（6–7 成）；主要支撑：PPI 同比分位 99%；风控叠加未触发')), [])
 })
 
-test('为什么：取最冷两个与最热一个；不足时给出平实说明', () => {
+test('为什么：取分位最高两个与最低一个；方向词按分位五档；不足时给出平实说明', () => {
   const mk = (factorName: string, nameZh: string, percentile: number): FactorSnapshot => ({
     factorName,
     nameZh,
@@ -261,11 +280,19 @@ test('为什么：取最冷两个与最热一个；不足时给出平实说明',
   )
   assert.deepEqual(
     r.items.map((i) => i.effect),
-    ['利多', '利多', '利空'],
+    ['强利多', '利多', '利空'],
   )
+  assert.equal(r.items[0].tone, 'cold')
   assert.equal(r.items[2].tone, 'warm')
   const allMid = buildReasons([mk('pmi', 'PMI', 50), mk('ppi_yoy', 'PPI 同比', 48)])
   assert.ok(allMid.lead.length > 0)
+  // 只有利多 / 只有利空时的说明用方向词，不出现因子冷/热
+  const onlySupport = buildReasons([mk('erp', '股债利差 ERP', 82), mk('pmi', 'PMI', 50)])
+  assert.ok(onlySupport.lead.includes('暂无利空因子'))
+  assert.ok(!/[偏极][冷热]因子/.test(onlySupport.lead))
+  const onlyPressure = buildReasons([mk('margin_sentiment', '两融情绪（反向）', 35), mk('pmi', 'PMI', 50)])
+  assert.ok(onlyPressure.lead.includes('暂无利多因子'))
+  assert.ok(!/[偏极][冷热]因子/.test(onlyPressure.lead))
 })
 
 test('综合分近 5 年位置与数据新鲜度', () => {
