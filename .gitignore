@@ -14,3 +14,6 @@ __pycache__/
 .env
 .env.*
 *.token
+
+# 阶段四打包产物（npm run dist 生成，不入库）
+release/

@@ -18,6 +18,8 @@ const macroApi = {
   startSync: () => ipcRenderer.invoke('macro:startSync'),
   getPanelState: () => ipcRenderer.invoke('macro:getPanelState'),
   getV2Status: () => ipcRenderer.invoke('macro:getV2Status'),
+  getBacktestPage: () => ipcRenderer.invoke('macro:getBacktestPage'),
+  getClockPage: () => ipcRenderer.invoke('macro:getClockPage'),
   onSyncProgress: (callback: (event: SyncProgressEvent) => void): (() => void) => {
     const listener = (_e: unknown, event: SyncProgressEvent) => callback(event)
     ipcRenderer.on('macro:syncProgress', listener)

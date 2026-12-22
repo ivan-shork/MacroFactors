@@ -1,0 +1,66 @@
+appId: com.avens.macrofactors
+productName: MacroFactors
+copyright: Copyright © 2026 avens
+
+directories:
+  output: release
+  buildResources: build
+
+# 应用代码（Vite 渲染产物 + tsc 编译的主进程/共享模块）进 asar；生产依赖由 electron-builder 自动收集
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - package.json
+
+# 同步脚本（dist-scripts）与 Python 抓取脚本 + 依赖清单放在 asar 外 resources/sync，供手动同步 spawn 与 Python 子进程直接读取
+extraResources:
+  # dist-scripts 进 resources/sync；排除编译后的 tests/（只减体积，运行不依赖；L-1）
+  - from: dist-scripts
+    to: sync
+    filter:
+      - '**/*'
+      - '!tests/**'
+      - '!tests'
+  - from: scripts/python
+    to: sync/scripts/python
+    filter:
+      - free_sources.py
+  - from: requirements.txt
+    to: sync/requirements.txt
+  - from: requirements.lock.txt
+    to: sync/requirements.lock.txt
+  # 同步脚本在 asar 外运行（resources/sync），其 require('better-sqlite3') 需按相对目录解析：
+  # 只带运行时必需文件（原生模块 + bindings + file-uri-to-path），避免依赖 app.asar 内部解析
+  - from: node_modules/better-sqlite3
+    to: sync/node_modules/better-sqlite3
+    filter:
+      - package.json
+      - lib/**/*
+      - build/Release/*.node
+  - from: node_modules/bindings
+    to: sync/node_modules/bindings
+  - from: node_modules/file-uri-to-path
+    to: sync/node_modules/file-uri-to-path
+
+asar: true
+asarUnpack:
+  - node_modules/better-sqlite3/**/*
+
+win:
+  # 无代码签名证书，且本机 7za 无创建符号链接权限（winCodeSign 包含 darwin 符号链接会解压失败）；关闭 exe 资源编辑/签名
+  signAndEditExecutable: false
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: MacroFactors-${version}-setup-${arch}.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: MacroFactors
+  artifactName: MacroFactors-${version}-setup-${arch}.${ext}

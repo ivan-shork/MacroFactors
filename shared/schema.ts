@@ -562,13 +562,17 @@ export const INDICATOR_REGISTRY: IndicatorMeta[] = [
 ]
 
 /** 阶段二基线因子（阶段一仅登记占位，不计算） */
+/**
+ * 六个因子的展示元数据（factor-spec-v1 §5.4 / factor-spec-v2 §3，冻结口径；阶段四清理掉阶段一占位文案）。
+ * 研究层展示口径不变；seedMeta 每次打开库时按此更新非 status 字段。
+ */
 export const FACTOR_REGISTRY: FactorMeta[] = [
-  { factorName: 'erp', nameZh: '股债利差 ERP', category: '估值/风险溢价', sourceIndicators: 'index_dailybasic(000300.SH pe_ttm); bond_yield_10y', direction: '分位越高越利多', status: 'pending', calcNote: '1/PE(TTM) − 10Y 国债收益率，滚动 3–5 年分位；待阶段二实现', sortOrder: 10 },
-  { factorName: 'afre_impulse', nameZh: '社融脉冲', category: '信用', sourceIndicators: 'afre_stock_yoy', direction: '越高越利多', status: 'pending', calcNote: '社融存量同比的 12 个月变化；待阶段二实现', sortOrder: 20 },
-  { factorName: 'pmi', nameZh: 'PMI', category: '增长', sourceIndicators: 'pmi; pmi_new_orders; pmi_finished_inventory', direction: '越高越利多', status: 'pending', calcNote: '制造业 PMI（可选新订单−产成品库存缺口）；滚动分位；待阶段二实现', sortOrder: 30 },
-  { factorName: 'ppi_yoy', nameZh: 'PPI 同比', category: '通胀/盈利周期', sourceIndicators: 'ppi_yoy', direction: '越高越利多', status: 'pending', calcNote: '滚动分位；待阶段二实现', sortOrder: 40 },
-  { factorName: 'bond_yield_10y_trend', nameZh: '10Y 国债收益率趋势', category: '利率/流动性', sourceIndicators: 'bond_yield_10y', direction: '下行越利多', status: 'pending', calcNote: '近 3 个月变化或滚动分位反向；待阶段二实现', sortOrder: 50 },
-  { factorName: 'margin_sentiment', nameZh: '两融情绪', category: '资金/热度', sourceIndicators: 'v_margin_sh_sz_daily; v_market_turnover_daily', direction: '需回测标定', status: 'pending', calcNote: '沪深两融余额/流通市值 或 融资买入占比的滚动分位；数据固定滞后 T−1；待阶段二实现', sortOrder: 60 },
+  { factorName: 'erp', nameZh: '股债利差 ERP', category: '估值/风险溢价', sourceIndicators: 'index_dailybasic(000300.SH pe_ttm); bond_yield_10y', direction: '越高越利多', status: 'active', calcNote: 'factor-spec-v1：月频 36 个月 / 日频 750 个可用观测中位秩分位；口径见 docs/factor-spec-v1.md；PE 口径为 Tushare 自算滚动市盈率，非中证官方', sortOrder: 10 },
+  { factorName: 'afre_impulse', nameZh: '社融脉冲', category: '信用', sourceIndicators: 'afre_stock_yoy', direction: '越高越利多', status: 'active', calcNote: 'factor-spec-v1：月频 36 个月 / 日频 750 个可用观测中位秩分位；口径见 docs/factor-spec-v1.md；2019-11 及以前为首次发布口径，2019-12 起为现行口径', sortOrder: 20 },
+  { factorName: 'pmi', nameZh: 'PMI', category: '增长', sourceIndicators: 'pmi', direction: '越高越利多', status: 'active', calcNote: 'factor-spec-v1：月频 36 个月 / 日频 750 个可用观测中位秩分位；口径见 docs/factor-spec-v1.md', sortOrder: 30 },
+  { factorName: 'ppi_yoy', nameZh: 'PPI 同比', category: '通胀/盈利周期', sourceIndicators: 'ppi_yoy', direction: '越高越利多', status: 'active', calcNote: 'factor-spec-v1：月频 36 个月 / 日频 750 个可用观测中位秩分位；口径见 docs/factor-spec-v1.md', sortOrder: 40 },
+  { factorName: 'bond_yield_10y_trend', nameZh: '10Y 国债收益率趋势', category: '利率/流动性', sourceIndicators: 'bond_yield_10y', direction: '下行越利多', status: 'active', calcNote: 'factor-spec-v1：月频 36 个月 / 日频 750 个可用观测中位秩分位；口径见 docs/factor-spec-v1.md', sortOrder: 50 },
+  { factorName: 'margin_sentiment', nameZh: '两融情绪（反向）', category: '资金/热度', sourceIndicators: 'margin(SSE,SZSE).rzye; daily_info float_mv', direction: '越高越利空（反向）', status: 'active', calcNote: 'factor-spec-v1：月频 36 个月 / 日频 750 个可用观测中位秩分位；口径见 docs/factor-spec-v1.md', sortOrder: 60 },
 ]
 
 const YI = '亿元'

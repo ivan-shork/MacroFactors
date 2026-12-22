@@ -19,7 +19,12 @@ import { openGaps, recordGaps, resolveGaps } from './gaps'
 import { upsertRelease, type ReleaseEntry } from './release'
 import type { SourceContext, SourceDef, SourceRunResult } from './types'
 
-const ARCHIVE_DIR = path.join(PROJECT_ROOT, 'data', 'raw_archive')
+/** 原始归档目录：优先 MACRO_DATA_DIR（打包/权威目录），否则与当前数据库同目录的 raw_archive */
+function archiveDirFor(dbName: string): string {
+  const envDir = (process.env.MACRO_DATA_DIR ?? '').trim()
+  const dataDir = envDir || (dbName && dbName !== ':memory:' ? path.dirname(dbName) : path.join(PROJECT_ROOT, 'data'))
+  return path.join(dataDir, 'raw_archive')
+}
 
 function mustOk(res: Awaited<ReturnType<typeof runFreeSource>>, label: string): Record<string, unknown> {
   if (!res.ok || !res.json) throw new Error(res.error || `${label} 抓取失败（无详细错误）`)
@@ -114,7 +119,7 @@ const bondYieldSource: SourceDef = {
     const args = [
       ...(since ? [`--since=${since}`] : []),
       ...(gapYears.length ? [`--years=${gapYears.join(',')}`] : []),
-      `--archive-dir=${ARCHIVE_DIR}`,
+      `--archive-dir=${archiveDirFor(ctx.db.name)}`,
     ]
     const json = mustOk(await runFreeSource('bond_china_yield', args, 900000, ctx.log), 'bond_china_yield')
     const { rows: raw, dropped } = asRecords(json.rows)

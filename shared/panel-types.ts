@@ -374,3 +374,165 @@ export interface V2StatusPayload {
   /** research / baseline_reference 下的统一说明 */
   researchNote: string
 }
+
+// ---------------------------------------------------------------------------
+// 阶段四：回测结果页（§5.5）与景气时钟（§5.6）只读 IPC 数据契约
+// ---------------------------------------------------------------------------
+export interface MetricSet {
+  annReturn: number | null
+  mdd: number | null
+  calmar: number | null
+  sharpe: number | null
+  monthlyWinRate: number | null
+  avgPosition: number | null
+  annualTurnover: number | null
+  costDrag: number | null
+}
+
+export interface CurveSeriesView {
+  label: string
+  /** 图例角色：candidate / B2 / B1 / B3 / main */
+  role: string
+  nav: Array<number | null>
+  /** 月末回撤（0 或负的小数） */
+  dd: Array<number | null>
+}
+
+export interface CurveView {
+  months: string[]
+  series: CurveSeriesView[]
+}
+
+export interface V2SensitivityView {
+  id: string
+  label: string
+  rank: number
+  candidateMdd: number | null
+  candidateCalmar: number | null
+  b2Mdd: number | null
+  b2Calmar: number | null
+  passed: boolean
+}
+
+export interface V2TickerSwitchView {
+  tsCode: string
+  label: string
+  candidateMdd: number | null
+  candidateCalmar: number | null
+  b2Mdd: number | null
+  b2Calmar: number | null
+  b1Mdd: number | null
+  passed: boolean
+}
+
+export interface V1SensitivityView {
+  id: string
+  label: string
+  mainMdd: number | null
+  mainCalmar: number | null
+  b2Mdd: number | null
+  b2Calmar: number | null
+  passed: boolean
+}
+
+export interface V1LooView {
+  removed: string
+  removedNameZh: string
+  mdd: number | null
+  calmar: number | null
+  annReturn: number | null
+  passed: boolean
+}
+
+export interface BacktestCriterionView {
+  criterion: string
+  label: string
+  passed: boolean | null
+  detail: string
+}
+
+export interface V2BacktestView {
+  found: boolean
+  groupId: string | null
+  createdAt: string | null
+  windowStart: string | null
+  windowEnd: string | null
+  tsCode: string | null
+  passed: boolean
+  passedCount: number
+  total: number
+  verdictNote: string | null
+  criteria: BacktestCriterionView[]
+  metrics: { candidate: MetricSet; B1: MetricSet; B2: MetricSet; B3: MetricSet } | null
+  curve: CurveView | null
+  sensitivity: V2SensitivityView[]
+  bootstrap: {
+    annLow: number | null
+    annHigh: number | null
+    mddLow: number | null
+    mddHigh: number | null
+    pointAnnDiff: number | null
+    pointMddDiff: number | null
+    annThreshold: number
+    mddThreshold: number
+    annMargin: number | null
+  } | null
+  tickerSwitch: V2TickerSwitchView[]
+  extended: { candidate: MetricSet; B1: MetricSet; B2: MetricSet } | null
+  /** 扩展段窗口（只报告，不进判定），如 2009-07 ~ 2023-12 */
+  extendedWindow: string | null
+}
+
+export interface V1BacktestView {
+  found: boolean
+  groupId: string | null
+  createdAt: string | null
+  windowStart: string | null
+  windowEnd: string | null
+  oosStart: string | null
+  oosEnd: string | null
+  verdictPassed: boolean | null
+  passedCount: number
+  total: number
+  verdictNote: string | null
+  criteria: BacktestCriterionView[]
+  metrics: { main: MetricSet; B1: MetricSet; B2: MetricSet; B3: MetricSet } | null
+  /** 样本内 + 样本外连续月末净值/回撤（样本外区间以 oosStartMonth 标出） */
+  curve: CurveView | null
+  oosStartMonth: string | null
+  oosMetrics: { main: MetricSet; B2: MetricSet } | null
+  sensitivity: V1SensitivityView[]
+  leaveOneOut: V1LooView[]
+  weightPerturb: { passed: number; runs: number; required: number } | null
+}
+
+export interface BacktestViewPayload {
+  generatedAt: string
+  v2: V2BacktestView
+  v1: V1BacktestView
+}
+
+export interface ClockPoint {
+  /** 月份 YYYYMM */
+  m: string
+  /** 估值日 YYYYMMDD（该月最后一个有行情的交易日；当月为最新数据日） */
+  date: string
+  pmiPeriod: string
+  pmi: number
+  ppiPeriod: string
+  ppi: number
+  cpiPeriod: string
+  cpi: number
+  /** 后 3 / 6 个月沪深300价格指数收益（月末收盘，不含股息；无数据为 null） */
+  r3: number | null
+  r6: number | null
+}
+
+export interface ClockPayload {
+  generatedAt: string
+  points: ClockPoint[]
+  /** 当前点日期 / 口径 */
+  asOf: string | null
+  sourceNote: string
+  limitations: string
+}

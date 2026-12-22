@@ -6,6 +6,8 @@ import { loadDataStatus, loadFactors, loadMacro, loadOverview, loadVerdict } fro
 import { isSyncRunning, startSync } from './sync-runner'
 import { refreshPanelState } from '../phase2/panel-state'
 import { loadV2Status } from './v2-status'
+import { loadBacktestPage } from './backtest-data'
+import { loadClockPage } from './clock-data'
 import type { StatusPayload } from '../shared/types'
 import type { PanelStatePayload, RangeYears } from '../shared/panel-types'
 
@@ -55,4 +57,9 @@ export function registerIpc(): void {
   ipcMain.handle('macro:getPanelState', (): PanelStatePayload => refreshPanelState(getDb(), new Date()))
 
   ipcMain.handle('macro:getV2Status', () => loadV2Status(getDb(), new Date()))
+
+  // 阶段四：回测结果页与景气时钟（只读；页面不触发运行）
+  ipcMain.handle('macro:getBacktestPage', () => loadBacktestPage(getDb(), new Date()))
+
+  ipcMain.handle('macro:getClockPage', () => loadClockPage(getDb(), new Date()))
 }

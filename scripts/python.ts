@@ -6,11 +6,49 @@
  * - 超时后终止子进程；失败信息保留 stderr 尾部便于排查。
  */
 import { spawn } from 'child_process'
+import fs from 'fs'
 import { StringDecoder } from 'string_decoder'
 import path from 'path'
 
-/** 项目根目录：编译产物位于 <root>/dist-scripts/scripts/ */
-export const PROJECT_ROOT = path.resolve(__dirname, '..', '..')
+/**
+ * 同步资源根目录（scripts/python/free_sources.py 与 requirements.txt 所在目录）：
+ * - 开发态：编译产物在 <项目根>/dist-scripts/scripts/ → 上两级 = 项目根；
+ * - 打包态：extraResources 把 dist-scripts 与 scripts/python 放在 <resources>/sync/，
+ *   脚本在 <resources>/sync/scripts/ → 上一级 = <resources>/sync（H-1 修复，不能再固定上两级）。
+ * 解析顺序：
+ * 1) 显式环境变量 MACRO_SYNC_ROOT（sync-runner 启动手动同步时传入；测试可覆盖），且该目录下确有 free_sources.py；
+ * 2) 候选目录探测：__dirname/..（打包态）与 __dirname/../..（开发态），取第一个含 scripts/python/free_sources.py 的目录；
+ * 3) 都未命中时退回开发态项目根（__dirname/../..），后续错误提示仍会给出解析到的路径便于诊断。
+ */
+export function resolveSyncRoot(opts: { moduleDir?: string; env?: NodeJS.ProcessEnv; exists?: (p: string) => boolean } = {}): string {
+  const moduleDir = opts.moduleDir ?? __dirname
+  const env = opts.env ?? process.env
+  const exists = opts.exists ?? fs.existsSync
+  const hasScript = (root: string): boolean => exists(path.join(root, 'scripts', 'python', 'free_sources.py'))
+  const envRoot = (env.MACRO_SYNC_ROOT ?? '').trim()
+  if (envRoot) {
+    const resolved = path.resolve(envRoot)
+    if (hasScript(resolved)) return resolved
+  }
+  const parent = path.resolve(moduleDir, '..')
+  const grandParent = path.resolve(moduleDir, '..', '..')
+  if (hasScript(parent)) return parent
+  if (hasScript(grandParent)) return grandParent
+  return grandParent
+}
+
+/** 加载时的同步资源根（兼容既有引用；runFreeSource 每次调用重新解析以支持 MACRO_SYNC_ROOT 覆盖） */
+export const PROJECT_ROOT = resolveSyncRoot()
+
+/** free_sources.py 绝对路径（与 requirements.txt 同一资源根） */
+export function freeSourceScriptPath(root: string = resolveSyncRoot()): string {
+  return path.join(root, 'scripts', 'python', 'free_sources.py')
+}
+
+/** requirements.txt 绝对路径（与 free_sources.py 同一资源根；错误提示用） */
+export function requirementsPath(root: string = resolveSyncRoot()): string {
+  return path.join(root, 'requirements.txt')
+}
 
 export interface PythonRunResult {
   ok: boolean
@@ -35,7 +73,10 @@ export function runFreeSource(
   onProgress?: (line: string) => void,
 ): Promise<PythonRunResult> {
   const pythonCmd = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3')
-  const script = path.join(PROJECT_ROOT, 'scripts', 'python', 'free_sources.py')
+  // 每次调用按当前环境/目录解析资源根：开发态项目根、打包态 resources/sync（或显式 MACRO_SYNC_ROOT）
+  const syncRoot = resolveSyncRoot()
+  const script = freeSourceScriptPath(syncRoot)
+  const requirements = requirementsPath(syncRoot)
   const env: NodeJS.ProcessEnv = { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' }
   delete env.TUSHARE_TOKEN
   const t0 = Date.now()
@@ -91,7 +132,7 @@ export function runFreeSource(
         resolve({
           ok: false,
           json: null,
-          error: `无法启动 Python（${pythonCmd}）：${spawnError.message}。请确认已安装 Python 3 并执行 pip install -r requirements.txt`,
+          error: `无法启动 Python（${pythonCmd}）：${spawnError.message}。请确认已安装 Python 3 并执行 pip install -r "${requirements}"（版本锁定见 ${path.join(syncRoot, 'requirements.lock.txt')}）`,
           stderrTail,
           durationMs,
         })

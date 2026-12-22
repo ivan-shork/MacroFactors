@@ -238,6 +238,9 @@ body[data-mode="advice"] .only-score { display: none !important; }
 .traj text { font-family: var(--font-num); font-size: 11px; fill: var(--text-3); }
 .traj .hit { fill: transparent; }
 
+.panel-body { padding: var(--s-3) var(--s-5) var(--s-4); }
+.trk-empty { padding: var(--s-7) 0 var(--s-4); font-size: 12px; color: var(--text-3); }
+
 /* ---------- 关键指标速览 ---------- */
 .tile { padding: var(--s-3) var(--s-5); }
 .tile .v { margin-top: var(--s-1); font-size: 24px; font-weight: 500; line-height: 1.2; }
@@ -274,7 +277,7 @@ body[data-mode="advice"] .only-score { display: none !important; }
 }
 </style>
 </head>
-<body data-mode="research">
+<body data-mode="baseline_reference">
 
 <!-- ======================= 顶栏 ======================= -->
 <header class="topbar">
@@ -289,7 +292,7 @@ body[data-mode="advice"] .only-score { display: none !important; }
     <button class="tab" role="tab" aria-selected="false" data-tab="data">数据</button>
   </nav>
   <div class="topbar-right">
-    <span>数据基准 <span class="num">2026-12-18</span></span>
+    <span>数据基准 <span class="num">2026-12-21</span></span>
     <span class="fresh"><i class="dot"></i>新鲜</span>
     <button class="icon-btn" title="刷新" aria-label="刷新">
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -304,14 +307,16 @@ body[data-mode="advice"] .only-score { display: none !important; }
     <div class="page-title">
       <h1>总览</h1>
       <span class="sub"><span class="only-research">当前宏观状态与综合分</span><span class="only-baseline">当前宏观状态与基线参考</span><span class="only-advice">建议仓位与研究仪表盘</span></span>
-      <span class="tag">示例数据 · 非真实信号</span>
+      <span class="tag only-research">历史状态 · 电池未运行时</span>
+      <span class="tag only-baseline">真实数据 · 2026-12-21</span>
+      <span class="tag only-advice">示例数据 · 未解锁</span>
     </div>
     <div class="head-right">
-      <div class="page-meta">6 因子等权 · 近 5 年滚动分位 · 研究展示</div>
+      <div class="page-meta">6 因子等权 · 滚动分位（月频 36 个月 / 日频 750 个交易日）· 研究展示</div>
       <div class="mode-switch" role="group" aria-label="原型演示：三态切换">
         <span>原型演示</span>
-        <button class="ms-btn" data-mode="research" aria-pressed="true">研究</button>
-        <button class="ms-btn" data-mode="baseline_reference" aria-pressed="false">基线参考</button>
+        <button class="ms-btn" data-mode="research" aria-pressed="false">研究</button>
+        <button class="ms-btn" data-mode="baseline_reference" aria-pressed="true">基线参考</button>
         <button class="ms-btn" data-mode="advice" aria-pressed="false">建议</button>
       </div>
     </div>
@@ -327,23 +332,23 @@ body[data-mode="advice"] .only-score { display: none !important; }
           <div class="only-score">
             <div class="label">综合分</div>
             <div class="hero-main">
-              <span class="hero-num num">61</span><span class="hero-unit num">/ 100</span>
+              <span class="hero-num num">50.6</span><span class="hero-unit num">/ 100</span>
             </div>
             <div class="status-row">
-              <span class="state"><i class="dot cold"></i>偏冷</span>
-              <span class="why">近 5 年第 <b class="num">69</b> 百分位 · Z <b class="num">+0.92σ</b></span>
+              <span class="state"><i class="dot"></i>中性</span>
+              <span class="why">Z <b class="num">+0.18σ</b> · 中位数 <b class="num">49.1</b> · σ <b class="num">8.2</b></span>
             </div>
             <div class="track-row track-lg num">
               <span>0</span>
-              <div class="track" role="img" aria-label="综合分 61，近 5 年中位数 50">
+              <div class="track" role="img" aria-label="综合分 50.6，标准化中位数 49.1">
                 <i class="track-line"></i>
-                <i class="track-tick" style="left:50%"></i>
-                <i class="track-dot" style="left:61%"></i>
+                <i class="track-tick" style="left:49.1%"></i>
+                <i class="track-dot" style="left:50.6%"></i>
               </div>
               <span>100</span>
             </div>
-            <div class="track-cap">竖线为近 5 年中位数 50</div>
-            <div class="note-line">「偏冷」是综合分在近 5 年分布中的位置描述，不映射仓位。</div>
+            <div class="track-cap">竖线为标准化中位数 49.1 · 截至 2026-11-30 月末决策日</div>
+            <div class="note-line">「中性」是综合分在自身分布中的位置描述，不映射仓位。</div>
           </div>
 
           <div class="only-advice">
@@ -398,14 +403,14 @@ body[data-mode="advice"] .only-score { display: none !important; }
               <span class="v-state"><i class="dot warm"></i>参考，非建议</span>
             </div>
             <div class="ref-val">
-              <span class="ref-num num">5</span><span class="ref-unit">成</span>
-              <span class="ref-desc">候选「固定五成 + MA200 叠加」<br>叠加触发时 4 成 · 当前未触发</span>
+              <span class="ref-num num">4</span><span class="ref-unit">成</span>
+              <span class="ref-desc">候选「固定五成 + MA200 叠加」<br>常态 5 成 · 叠加触发 ×0.8（沪深300 低于 0.98 × MA200）</span>
             </div>
             <div class="ref-note">可执行层不含宏观因子，与综合分无关。</div>
             <div class="divider"></div>
             <dl class="meta">
-              <dt>电池</dt><dd>①–⑤ 全部通过（样本内 2016-03 ~ 2023-12）</dd>
-              <dt>跟踪进度</dt><dd><span class="progress"><span class="bar"><i style="width:29.2%"></i></span><span class="n num">7 / 24 个月</span></span></dd>
+              <dt>电池</dt><dd>①–⑤ 全部通过（样本内 2016-03 ~ 2023-12）<span class="muted"> · ④ 余量 0.07pp，见澄清件 01</span></dd>
+              <dt>跟踪进度</dt><dd><span class="progress"><span class="bar"><i style="width:0%"></i></span><span class="n num">0 / 24 个月</span></span></dd>
               <dt>解锁条件</dt><dd>24 个月末：回撤 &lt; B2、Calmar ≥ B2、覆盖率达标</dd>
             </dl>
           </div>
@@ -417,12 +422,12 @@ body[data-mode="advice"] .only-score { display: none !important; }
             </div>
             <p class="lead">电池五条全部通过；24 个月纸面跟踪达标。</p>
             <ul class="judge">
-              <li class="ok"><span class="mk">✓</span><span class="jn">① 主段回撤 &lt; B2 且 &lt; B1</span><span class="jd num">15.2% &lt; 16.1%</span></li>
-              <li class="ok"><span class="mk">✓</span><span class="jn">② 主段 Calmar &gt; B2</span><span class="jd num">0.42 &gt; 0.38</span></li>
-              <li class="ok"><span class="mk">✓</span><span class="jn">③ 敏感性稳健（10 项）</span><span class="jd">1 项例外</span></li>
-              <li class="ok"><span class="mk">✓</span><span class="jn">④ bootstrap</span><span class="jd num">CI −1.6pp ~ −0.2pp</span></li>
-              <li class="ok"><span class="mk">✓</span><span class="jn">⑤ 换标的复核</span><span class="jd">510050 / 510880 均通过</span></li>
-              <li class="ok"><span class="mk">✓</span><span class="jn">跟踪期 24 / 24</span><span class="jd">回撤、Calmar、覆盖率达标</span></li>
+              <li class="ok"><span class="mk">✓</span><span class="jn">① 主段回撤 &lt; B2 且 &lt; B1</span><span class="jd num">18.31% &lt; 19.49% / 40.15%</span></li>
+              <li class="ok"><span class="mk">✓</span><span class="jn">② 主段 Calmar &gt; B2</span><span class="jd num">0.190 &gt; 0.185</span></li>
+              <li class="ok"><span class="mk">✓</span><span class="jn">③ 敏感性稳健（10 项）</span><span class="jd">0 项不满足（允许 1 项）</span></li>
+              <li class="ok"><span class="mk">✓</span><span class="jn">④ bootstrap</span><span class="jd num">年化差 [−0.93, +0.73]pp</span></li>
+              <li class="ok"><span class="mk">✓</span><span class="jn">⑤ 换标的复核</span><span class="jd">510050、510880 均满足</span></li>
+              <li class="ok"><span class="mk">✓</span><span class="jn">跟踪期 24 / 24（示例）</span><span class="jd">回撤、Calmar、覆盖率达标</span></li>
             </ul>
             <div class="divider"></div>
             <dl class="meta">
@@ -436,16 +441,16 @@ body[data-mode="advice"] .only-score { display: none !important; }
         <div class="zone c4">
           <div class="only-score">
             <div class="label">为什么</div>
-            <p class="lead">估值与利率下行支撑，两融热度偏高压制。</p>
+            <p class="lead">PPI 同比分位 99% 支撑，社融脉冲与 PMI 分位偏低压制。</p>
             <ul class="reasons">
-              <li><i class="dot cold"></i><span class="name">ERP</span><span class="val num">6.05%</span><span class="pct num">分位 82%</span><span class="eff cold">利多</span></li>
-              <li><i class="dot cold"></i><span class="name">10Y 趋势</span><span class="val num">近 3 月 −8bp</span><span class="pct num">分位 78%</span><span class="eff cold">利多</span></li>
-              <li><i class="dot warm"></i><span class="name">两融情绪</span><span class="val num">融资买入占比 10.8%</span><span class="pct num">分位 35%</span><span class="eff warm">利空</span></li>
+              <li><i class="dot cold"></i><span class="name">PPI 同比</span><span class="val num">+5.7%（2026-10）</span><span class="pct num">分位 99%</span><span class="eff cold">利多</span></li>
+              <li><i class="dot warm"></i><span class="name">社融脉冲</span><span class="val num">−1.3pp（2026-10）</span><span class="pct num">分位 28%</span><span class="eff warm">利空</span></li>
+              <li><i class="dot warm"></i><span class="name">PMI</span><span class="val num">49.3（2026-10）</span><span class="pct num">分位 32%</span><span class="eff warm">利空</span></li>
             </ul>
             <div class="divider"></div>
             <dl class="meta">
-              <dt>信号一致性</dt><dd><span class="num">3</span> 多 / <span class="num">1</span> 空 / <span class="num">2</span> 中性</dd>
-              <dt>数据新鲜度</dt><dd><span class="num">5/6</span> 因子可用 <span class="muted">· 两融暂定（T−1）</span></dd>
+              <dt>信号一致性</dt><dd><span class="num">2</span> 多 / <span class="num">3</span> 空 / <span class="num">1</span> 中性</dd>
+              <dt>数据新鲜度</dt><dd><span class="num">6/6</span> 因子可用 <span class="muted">· 截至 2026-11-30</span></dd>
             </dl>
           </div>
 
@@ -455,18 +460,18 @@ body[data-mode="advice"] .only-score { display: none !important; }
               <span class="tag">研究展示</span>
             </div>
             <div class="score">
-              <span class="score-num num">61</span><span class="score-max num">/ 100</span>
+              <span class="score-num num">50.6</span><span class="score-max num">/ 100</span>
             </div>
             <div class="status-row">
-              <span class="state"><i class="dot cold"></i>偏冷</span>
-              <span class="why">近 5 年第 <b class="num">69</b> 百分位 · Z <b class="num">+0.92σ</b></span>
+              <span class="state"><i class="dot"></i>中性</span>
+              <span class="why">Z <b class="num">+0.18σ</b> · 截至 2026-11-30</span>
             </div>
             <div class="track-row num">
               <span>0</span>
-              <div class="track" role="img" aria-label="综合分 61，近 5 年中位数 50">
+              <div class="track" role="img" aria-label="综合分 50.6，标准化中位数 49.1">
                 <i class="track-line"></i>
-                <i class="track-tick" style="left:50%"></i>
-                <i class="track-dot" style="left:61%"></i>
+                <i class="track-tick" style="left:49.1%"></i>
+                <i class="track-dot" style="left:50.6%"></i>
               </div>
               <span>100</span>
             </div>
@@ -490,12 +495,12 @@ body[data-mode="advice"] .only-score { display: none !important; }
         </div>
         <div class="factors">
           <div class="f-row f-head"><span>因子 · 当前值</span><span></span><span>分位</span><span>偏离</span></div>
-          <div class="f-row"><span class="f-name">ERP<small class="num">6.05%</small></span><span class="f-bar"><i class="cold" style="width:32%"></i></span><span class="f-pct num">82%</span><span class="f-dev num">+32</span></div>
-          <div class="f-row"><span class="f-name">10Y 国债趋势<small class="num">近 3 月 −8bp</small></span><span class="f-bar"><i class="cold" style="width:28%"></i></span><span class="f-pct num">78%</span><span class="f-dev num">+28</span></div>
-          <div class="f-row"><span class="f-name">两融情绪（反向）<small class="num">融资买入占比 10.8%</small></span><span class="f-bar"><i class="warm" style="width:15%"></i></span><span class="f-pct num">35%</span><span class="f-dev num">−15</span></div>
-          <div class="f-row"><span class="f-name">社融脉冲<small class="num">−0.4pp</small></span><span class="f-bar"><i class="cold" style="width:14%"></i></span><span class="f-pct num">64%</span><span class="f-dev num">+14</span></div>
-          <div class="f-row"><span class="f-name">PMI<small class="num">50.3</small></span><span class="f-bar"><i class="cold" style="width:5%"></i></span><span class="f-pct num">55%</span><span class="f-dev num">+5</span></div>
-          <div class="f-row"><span class="f-name">PPI 同比<small class="num">−1.6%</small></span><span class="f-bar"><i class="cold" style="width:2%"></i></span><span class="f-pct num">52%</span><span class="f-dev num">+2</span></div>
+          <div class="f-row"><span class="f-name">PPI 同比<small class="num">+5.7%（2026-10）</small></span><span class="f-bar"><i class="cold" style="width:48.6%"></i></span><span class="f-pct num">99%</span><span class="f-dev num">+49</span></div>
+          <div class="f-row"><span class="f-name">社融脉冲<small class="num">−1.3pp（2026-10）</small></span><span class="f-bar"><i class="warm" style="width:22.2%"></i></span><span class="f-pct num">28%</span><span class="f-dev num">−22</span></div>
+          <div class="f-row"><span class="f-name">PMI<small class="num">49.3（2026-10）</small></span><span class="f-bar"><i class="warm" style="width:18.1%"></i></span><span class="f-pct num">32%</span><span class="f-dev num">−18</span></div>
+          <div class="f-row"><span class="f-name">ERP<small class="num">5.68%</small></span><span class="f-bar"><i class="warm" style="width:12.5%"></i></span><span class="f-pct num">38%</span><span class="f-dev num">−12</span></div>
+          <div class="f-row"><span class="f-name">10Y 国债趋势<small class="num">近 3 月 −10bp</small></span><span class="f-bar"><i class="cold" style="width:12.3%"></i></span><span class="f-pct num">62%</span><span class="f-dev num">+12</span></div>
+          <div class="f-row"><span class="f-name">两融情绪（反向）<small class="num">两融余额占比 2.41%</small></span><span class="f-bar"><i class="warm" style="width:4.9%"></i></span><span class="f-pct num">45%</span><span class="f-dev num">−5</span></div>
         </div>
       </div>
 
@@ -512,7 +517,7 @@ body[data-mode="advice"] .only-score { display: none !important; }
             <dt>不含</dt><dd>任何宏观因子：综合分不进入仓位</dd>
           </dl>
           <div class="divider"></div>
-          <div class="spark-head"><span>B2 静态参考 · 固定五成</span><span class="muted">样本内 2016-03 ~ 2023-12 · 静态参考，非建议</span></div>
+          <div class="spark-head"><span>B2 静态参考 · 固定五成</span><span class="muted">样本内 2016-03 ~ 2023-12 · 静态参考，非建议（曲线为示例）</span></div>
           <svg class="spark" viewBox="0 0 530 100" role="img" aria-label="B2 固定五成样本内净值参考曲线（示例数据）">
             <path d="M0,77.2 L5.7,74.4 L11.4,79.6 L17.1,75.2 L22.8,71 L28.5,66.2 L34.2,75.6 L39.9,72.9 L45.6,77 L51.3,83 L57,77.2 L62.7,76.6 L68.4,79.2 L74.1,76.8 L79.8,70.8 L85.5,71.2 L91.2,73.6 L96.9,81.1 L102.6,81 L108.3,72.9 L114,80.9 L119.7,79.9 L125.4,83.2 L131.1,87.2 L136.8,89.7 L142.5,87.7 L148.2,90.4 L153.9,86.1 L159.6,88 L165.3,90.2 L171,92 L176.7,89.9 L182.4,90.2 L188.1,86.7 L193.8,83.1 L199.5,81.8 L205.2,78 L210.9,77.9 L216.6,78.1 L222.3,81.6 L228,76.7 L233.7,79.8 L239.4,84.9 L245.1,87.4 L250.8,75.5 L256.5,77.6 L262.2,80.3 L267.8,74.8 L273.5,73.6 L279.2,70.9 L284.9,63.5 L290.6,69.4 L296.3,71.4 L302,64.6 L307.7,56.8 L313.4,52.9 L319.1,52.9 L324.8,49.4 L330.5,45.9 L336.2,41.2 L341.9,40.7 L347.6,41.1 L353.3,49.9 L359,46.7 L364.7,41.8 L370.4,33.2 L376.1,26.3 L381.8,26.7 L387.5,25.4 L393.2,22 L398.9,20.3 L404.6,22.8 L410.3,20.6 L416,21.7 L421.7,23 L427.4,20.1 L433.1,16.5 L438.8,13.6 L444.5,14.2 L450.2,21.9 L455.9,8 L461.6,16.2 L467.3,20.4 L473,31 L478.7,32.3 L484.4,23.2 L490.1,33.6 L495.8,35 L501.5,32.1 L507.2,24.1 L512.9,20 L518.6,23.4 L524.3,18 L530,9.1 V100 H0 Z" fill="rgba(232,236,242,.07)"/>
             <path d="M0,77.2 L5.7,74.4 L11.4,79.6 L17.1,75.2 L22.8,71 L28.5,66.2 L34.2,75.6 L39.9,72.9 L45.6,77 L51.3,83 L57,77.2 L62.7,76.6 L68.4,79.2 L74.1,76.8 L79.8,70.8 L85.5,71.2 L91.2,73.6 L96.9,81.1 L102.6,81 L108.3,72.9 L114,80.9 L119.7,79.9 L125.4,83.2 L131.1,87.2 L136.8,89.7 L142.5,87.7 L148.2,90.4 L153.9,86.1 L159.6,88 L165.3,90.2 L171,92 L176.7,89.9 L182.4,90.2 L188.1,86.7 L193.8,83.1 L199.5,81.8 L205.2,78 L210.9,77.9 L216.6,78.1 L222.3,81.6 L228,76.7 L233.7,79.8 L239.4,84.9 L245.1,87.4 L250.8,75.5 L256.5,77.6 L262.2,80.3 L267.8,74.8 L273.5,73.6 L279.2,70.9 L284.9,63.5 L290.6,69.4 L296.3,71.4 L302,64.6 L307.7,56.8 L313.4,52.9 L319.1,52.9 L324.8,49.4 L330.5,45.9 L336.2,41.2 L341.9,40.7 L347.6,41.1 L353.3,49.9 L359,46.7 L364.7,41.8 L370.4,33.2 L376.1,26.3 L381.8,26.7 L387.5,25.4 L393.2,22 L398.9,20.3 L404.6,22.8 L410.3,20.6 L416,21.7 L421.7,23 L427.4,20.1 L433.1,16.5 L438.8,13.6 L444.5,14.2 L450.2,21.9 L455.9,8 L461.6,16.2 L467.3,20.4 L473,31 L478.7,32.3 L484.4,23.2 L490.1,33.6 L495.8,35 L501.5,32.1 L507.2,24.1 L512.9,20 L518.6,23.4 L524.3,18 L530,9.1" fill="none" stroke="#A3ADBB" stroke-width="1.5"/>
@@ -520,39 +525,19 @@ body[data-mode="advice"] .only-score { display: none !important; }
         </div>
       </div>
 
-      <!-- baseline_reference：纸面跟踪（示例 7 / 24 个月） -->
+      <!-- baseline_reference：纸面跟踪（真实状态：0 / 24，尚无记录） -->
       <div class="panel c5 only-baseline">
         <div class="panel-head">
           <h2>纸面跟踪 · 候选 vs B2</h2>
-          <span class="panel-hint">7 / 24 个月 · 纸面记录，非真实持仓</span>
+          <span class="panel-hint">0 / 24 个月 · 纸面记录，非真实持仓</span>
         </div>
-        <div class="traj">
-          <svg viewBox="0 0 530 244" role="img" aria-label="纸面跟踪净值（示例）：候选与 B2 固定五成，7 个月">
-            <line x1="34" y1="10" x2="522" y2="10" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
-            <line x1="34" y1="80" x2="522" y2="80" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
-            <line x1="34" y1="150" x2="522" y2="150" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
-            <line x1="34" y1="220" x2="522" y2="220" stroke="rgba(255,255,255,.10)" stroke-width="1"/>
-            <text x="28" y="14" text-anchor="end">1.06</text>
-            <text x="28" y="84" text-anchor="end">1.04</text>
-            <text x="28" y="154" text-anchor="end">1.02</text>
-            <text x="28" y="224" text-anchor="end">1.00</text>
-            <line x1="42" y1="24" x2="58" y2="24" stroke="#E8ECF2" stroke-width="1.5"/><text x="63" y="28">候选</text>
-            <line x1="100" y1="24" x2="116" y2="24" stroke="#7A8492" stroke-width="1"/><text x="121" y="28">B2 固定五成</text>
-            <path d="M34,220 L103.7,65 L173.4,58.1 L243.1,99.5 L312.9,84.7 L382.6,81.7 L452.3,21.1 L522,50.8" fill="none" stroke="#7A8492" stroke-width="1"/>
-            <path d="M34,220 L103.7,65 L173.4,58.1 L243.1,89.9 L312.9,76.7 L382.6,73.7 L452.3,12.9 L522,42.7" fill="none" stroke="#E8ECF2" stroke-width="1.5"/>
-            <circle cx="522" cy="42.7" r="3.5" fill="#0F131A" stroke="#E8ECF2" stroke-width="1.5"/>
-            <text x="34" y="238">2027-01</text>
-            <text x="312.9" y="238" text-anchor="middle">2027-04</text>
-            <text x="522" y="238" text-anchor="end">2027-07</text>
-            <rect class="hit" x="34" y="10" width="34.9" height="210" data-tip="<b>起点</b><br><span class='t2'>候选 1.000 · B2 1.000</span>"/>
-            <rect class="hit" x="68.9" y="10" width="69.7" height="210" data-tip="<b>2027-01 月末</b><br><span class='t2'>候选 1.044 · B2 1.044</span>"/>
-            <rect class="hit" x="138.6" y="10" width="69.7" height="210" data-tip="<b>2027-02 月末</b><br><span class='t2'>候选 1.046 · B2 1.046</span>"/>
-            <rect class="hit" x="208.3" y="10" width="69.7" height="210" data-tip="<b>2027-03 月末</b><br><span class='t2'>候选 1.037 · B2 1.034</span>"/>
-            <rect class="hit" x="278" y="10" width="69.7" height="210" data-tip="<b>2027-04 月末</b><br><span class='t2'>候选 1.041 · B2 1.039</span>"/>
-            <rect class="hit" x="347.7" y="10" width="69.7" height="210" data-tip="<b>2027-05 月末</b><br><span class='t2'>候选 1.042 · B2 1.040</span>"/>
-            <rect class="hit" x="417.4" y="10" width="69.7" height="210" data-tip="<b>2027-06 月末</b><br><span class='t2'>候选 1.059 · B2 1.057</span>"/>
-            <rect class="hit" x="487.1" y="10" width="34.9" height="210" data-tip="<b>2027-07 月末</b><br><span class='t2'>候选 1.051 · B2 1.048</span>"/>
-          </svg>
+        <div class="panel-body">
+          <div class="trk-empty">尚未产生记录。首个决策月 2027-01，届时逐日追加候选与 B2 的纸面净值；非真实持仓。</div>
+          <dl class="meta">
+            <dt>窗口</dt><dd class="num">2027-01 ~ 2028-12</dd>
+            <dt>覆盖率</dt><dd>两层各 ≥ 95% 交易日有记录，且无 &gt; 5 个连续交易日缺口</dd>
+            <dt>评估</dt><dd>第 12、24 个月末出进度报告；24 个月末评估解锁</dd>
+          </dl>
         </div>
       </div>
 
@@ -560,7 +545,7 @@ body[data-mode="advice"] .only-score { display: none !important; }
       <div class="panel c5 only-advice">
         <div class="panel-head">
           <h2>纸面跟踪 · 候选 vs B2</h2>
-          <span class="panel-hint">24 / 24 个月 · 纸面记录，非真实持仓</span>
+          <span class="panel-hint">24 / 24 个月（示例）· 纸面记录，非真实持仓</span>
         </div>
         <div class="traj">
           <svg viewBox="0 0 530 244" role="img" aria-label="纸面跟踪净值（示例）：候选与 B2 固定五成，24 个月">
@@ -614,12 +599,12 @@ body[data-mode="advice"] .only-score { display: none !important; }
 
     <!-- 关键指标速览（三态相同） -->
     <div class="grid">
-      <div class="panel c2 tile"><div class="label">PMI</div><div class="v num">50.3</div><div class="s">荣枯线上 · 环比 +0.2</div></div>
-      <div class="panel c2 tile"><div class="label">CPI 同比</div><div class="v num">+0.2<small>%</small></div><div class="s">前值 +0.1%</div></div>
-      <div class="panel c2 tile"><div class="label">社融存量同比</div><div class="v num">8.1<small>%</small></div><div class="s">脉冲 −0.4pp</div></div>
-      <div class="panel c2 tile"><div class="label">10Y 国债</div><div class="v num">1.72<small>%</small></div><div class="s">近 3 月 −8bp</div></div>
-      <div class="panel c2 tile"><div class="label">ERP</div><div class="v num">6.05<small>%</small></div><div class="s">近 5 年分位 82%</div></div>
-      <div class="panel c2 tile"><div class="label">沪深300 PE(TTM)</div><div class="v num">12.9</div><div class="s">近 5 年分位 38%</div></div>
+      <div class="panel c2 tile"><div class="label">PMI</div><div class="v num">49.4</div><div class="s">2026-11 · 荣枯线下 · 前值 49.3</div></div>
+      <div class="panel c2 tile"><div class="label">CPI 同比</div><div class="v num">+0.6<small>%</small></div><div class="s">2026-11 · 前值 +0.7%</div></div>
+      <div class="panel c2 tile"><div class="label">社融存量同比</div><div class="v num">7.0<small>%</small></div><div class="s">2026-11 · 前值 7.2%</div></div>
+      <div class="panel c2 tile"><div class="label">10Y 国债</div><div class="v num">1.58<small>%</small></div><div class="s">2026-11-30 · 近 3 月 −10bp</div></div>
+      <div class="panel c2 tile"><div class="label">ERP</div><div class="v num">5.68<small>%</small></div><div class="s">2026-11-30 · 滚动分位 38%</div></div>
+      <div class="panel c2 tile"><div class="label">沪深300 PE(TTM)</div><div class="v num">13.19</div><div class="s">2026-12-21 · 收盘 3987</div></div>
     </div>
   </section>
 
@@ -639,7 +624,7 @@ body[data-mode="advice"] .only-score { display: none !important; }
     <span class="only-research">候选尚未验证，面板不给仓位建议。</span>
     <span class="only-baseline">基线参考不是建议，也不是最优策略声明。</span>
     <span class="only-advice">建议基于 24 个月纸面跟踪，统计效力弱，通过是必要非充分条件。</span>
-    <span>本页全部数值为示例数据，仅用于界面评审。</span>
+    <span>默认态为项目库真实数据（2026-12-21）；研究态与建议态为演示数据。</span>
   </div>
 </main>
 

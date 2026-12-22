@@ -3,9 +3,9 @@
 独立桌面应用（Electron + React + TypeScript + Vite + better-sqlite3），目标是通过一组宏观/估值/资金/情绪指标回答：
 **当前宏观与市场状态如何、是否接近历史底部/顶部区域、建议总仓位几成、为什么**。
 
-> 本仓库当前为 **阶段一（应用骨架 + 数据层 + A 组必改项）+ 阶段二（计算层 / 回测 / 社融历史入库 / ETF 全收益）+ 阶段三面板 MVP（三态：research / baseline_reference / advice）+ factor-spec-v2 可执行层 / 电池 / 向前跟踪账本**。
+> 本仓库当前为 **阶段一（应用骨架 + 数据层 + A 组必改项）+ 阶段二（计算层 / 回测 / 社融历史入库 / ETF 全收益）+ 阶段三面板 MVP（三态：research / baseline_reference / advice）+ factor-spec-v2 可执行层 / 电池 / 向前跟踪账本 + 阶段四收尾（打包 / 回测结果页 / 景气时钟 / DB 路径统一 / raw 保留策略）**。
 > 阶段二按 `docs/factor-spec-v1.md` 实现（研究层：因子/综合分/回测，保留不动）；阶段三按 `docs/design-spec.md` 与 `docs/prototype/overview.html` 实现总览 / 因子 / 分位 / 数据 4 模块 + 导航壳 + 主进程只读 IPC + 手动同步；factor-spec-v2 按 `docs/factor-spec-v2.md` 实现可执行层候选（固定五成 + MA200 叠加）、预登记电池、24 个月向前纸面跟踪账本与 panel_state 三态。
-> 阶段二正式回测（v1）五条判定未通过（2/5），宏观综合分永远是研究展示；v2 电池首跑 5/5 通过（2026-12-21，group bt-v2-in-20261221-220853），当前 `panel_state` 为 `baseline_reference`（候选、跟踪未开始），待主人签核后启动 24 个月跟踪；跟踪达标才升 `advice`。详见 §9、§10、§11。
+> 阶段二正式回测（v1）五条判定未通过（2/5），宏观综合分永远是研究展示；v2 电池首跑 5/5 通过（2026-12-21，group bt-v2-in-20261221-220853），跟踪 campaign `fwd-v2-2027-01` 已激活（`running`，窗口 2027-01 ~ 2028-12，当前已记录 0/24 个月）；当前 `panel_state` 为 `baseline_reference` / `candidate` / `passed` / `running`，跟踪达标才升 `advice`。详见 §9、§10、§11、§12。
 > 与 2freedom、ETFTracking、TradeTraining 无代码/数据耦合，仅参考了 Electron 工程配置；不引入任何付费数据源。
 
 ---
@@ -27,7 +27,7 @@ pip install -r requirements.txt
 # 3) 设置 Tushare Token（当前终端会话；或系统环境变量）
 $env:TUSHARE_TOKEN = "你的token"
 
-# 4) 首次同步（写入 data\macro.db；约 6–8 分钟，主要耗时为国债收益率按年分段抓取）
+# 4) 首次同步（写入权威库 %APPDATA%\MacroFactors\macro.db；旧库 data\macro.db 首次打开时自动迁移；约 6–8 分钟，主要耗时为国债收益率按年分段抓取）
 npm run sync
 
 # 5) 启动 Electron 窗口（总览首屏：当前无仓位模式）
@@ -38,8 +38,10 @@ npm run dev
 
 | 命令 | 说明 |
 |---|---|
-| `npm run dev` | 编译主进程与同步脚本并启动 Vite + Electron 窗口（开发态读取 `data/macro.db`；支持界面「立即同步」） |
+| `npm run dev` | 编译主进程与同步脚本并启动 Vite + Electron 窗口（开发态与打包态读取同一权威库 `%APPDATA%\MacroFactors\macro.db`，见 §12.2；支持界面「立即同步」） |
 | `npm run build` | 编译 Electron 主进程 + 打包渲染进程到 `dist/` |
+| `npm run pack` | `npm run build` + `npm run build:scripts` + `electron-builder --dir --win`（只生成 `release/win-unpacked/` 目录，不生成安装包） |
+| `npm run dist` | 同上 + `electron-builder --win nsis`，生成 Windows x64 安装包 `release/MacroFactors-0.1.0-setup-x64.exe`（见 §12.1） |
 | `npm run typecheck` | 渲染进程 / Electron / 同步脚本与测试 三套 TypeScript 类型检查 |
 | `npm test` | 阶段一 TypeScript 测试基线（在 `ELECTRON_RUN_AS_NODE` 下运行，匹配 better-sqlite3 的 ABI） |
 | `npm run test:python` | Python 解析回归测试（用 `tests/fixtures` 下的留档样本，不联网） |
@@ -52,7 +54,8 @@ npm run dev
 | `npm run v2:battery` | factor-spec-v2 预登记电池（仅 `--sample=in`）：主段+扩展段+10 项敏感性+bootstrap+换标的 510050/510880，写 `backtest_judgement`、`data/phase2/backtest-report-v2-in-sample*.{md,json}` 并刷新 `panel_state` |
 | `npm run forward-track -- status\|activate\|append\|evaluate` | v2 向前纸面跟踪账本：查看状态 / 签核后激活 24 个月 campaign / 只追加追日 / 期末评估覆盖率与解锁 |
 | `npm run phase2 -- drop-v0 --confirm` | 一次性运维：删除旧利润表 `raw_nbs_industrial_profit_v0`（事务内 + 审计；2026-12-21 已执行） |
-| `npm run sync` | 增量同步全部数据源 → `data/macro.db`，逐源打印状态、行数、覆盖区间、校验结果 |
+| `npm run phase2 -- prune-raw [--confirm] [--keep-days=250] [--daily-basic-days=5]` | raw 原始表可选保留清理：默认只预演不删；`--confirm` 才先 `VACUUM INTO` 备份、同步锁内事务删除 `raw_daily` / `raw_stk_limit`（默认最近 250 交易日，下限 120）与 `raw_daily_basic`（默认 5 日）过期行、审计写 `sync_log`（见 §12.4） |
+| `npm run sync` | 增量同步全部数据源 → 权威库 `<数据目录>/macro.db`，逐源打印状态、行数、覆盖区间、校验结果 |
 | `npm run sync:full` | 全量重抓（`--full`；同值仍跳过，值变化才追加 revision） |
 | `npm run sync -- --only=cn_pmi,bond_china_yield` | 只同步指定数据源（逗号分隔） |
 | `npm run sync -- --skip=limit_stats` | 跳过指定数据源 |
@@ -67,14 +70,15 @@ npm run dev
 - `TUSHARE_TOKEN`：Tushare Token（仅从环境变量读取；不会写入数据库、日志或界面）。
 - `TUSHARE_API_URL`：可选，Tushare 接口地址，默认 `https://api.tushare.pro`（走 HTTPS，Token 不以明文上网）。
 - `PYTHON`：Python 可执行文件，默认 `python`。
-- `MACRO_DB_PATH`：覆盖数据库路径（默认开发态 `<项目根>/data/macro.db`；打包后为 Electron `userData/macro.db`）。
+- `MACRO_DB_PATH`：显式覆盖数据库路径（优先于一切；测试/运维/回滚用）。未设置时一律使用权威路径 `<appData>/MacroFactors/macro.db`（Windows `%APPDATA%\MacroFactors\macro.db`），开发态 / 打包安装态 / CLI 同一库（§12.2）。
+- `MACRO_DATA_DIR`：派生数据目录（`raw_archive/` 等）；未设置时与当前数据库同目录。主进程手动同步子进程会显式传入。
 - `DIAG_SHOT` / `DIAG_PDF` / `DIAG_TEXT` / `DIAG_ACTION`（可加 `DIAG_EXIT=1`）：界面诊断，见 §7。
 
 启动后窗口默认 1440×932（最小 1280×800），顶栏为 7 个文字标签（总览 / 仓位 / 因子 / 分位 / 回测 / 时钟 / 数据）+ 数据基准与新鲜度 + 刷新按钮。
-当前已实现 4 个模块：总览（无仓位模式首屏）、因子详情、历史分位与宏观指标、数据源状态与决策日志；「仓位」页在无仓位模式下只保留验证状态说明；「回测」「时钟」为后续版本占位。
+当前 7 个标签全部实现：总览（三态首屏）、仓位（三态可执行层）、因子详情、历史分位与宏观指标、回测结果（v2 电池 + v1 正式回测历史，§12.3）、景气时钟（§12.3）、数据源状态与决策日志。
 「数据」页可点「立即同步」：主进程 spawn 异步同步脚本并把逐源进度事件推送到界面；同步锁被占用时友好提示不启动。顶栏刷新按钮重读数据库。
 
-> 数据库文件名与位置：`data/macro.db`（已在 `.gitignore` 中忽略；属本机运行数据，不进 git）。
+> 数据库位置：权威库为 `<appData>/MacroFactors/macro.db`（Windows `%APPDATA%\MacroFactors\macro.db`；属本机运行数据，不进 git）；旧开发库 `<项目根>/data/macro.db` 只在首次迁移时作来源读取并保留作回滚副本（§12.2）。
 
 ---
 
@@ -84,13 +88,19 @@ npm run dev
 MacroFactors/
 ├─ electron/                    # Electron 主进程
 │  ├─ main.ts                   # 窗口创建、禁用 GPU（同 TradeTraining 的 Windows 兼容处理）、安全加固（sandbox + 崩溃回退）、DIAG_SHOT 截图诊断
-│  ├─ preload.ts                # contextBridge 暴露 macroApi.getStatus()（不含 Token）
-│  ├─ ipc.ts                    # IPC：macro:getStatus / macro:getAppInfo
+│  ├─ preload.ts                # contextBridge 暴露 macroApi（只读查询 + 手动同步；不含 Token）
+│  ├─ ipc.ts                    # IPC：状态/面板/回测页/时钟页查询与手动同步入口
 │  ├─ status.ts                 # 汇总 sync_log / source_meta / 计数 → StatusPayload
-│  ├─ db.ts                     # Electron 数据库单例与路径解析
+│  ├─ db.ts                     # Electron 数据库单例（统一权威路径解析 + 首次自动迁移）
+│  ├─ backtest-data.ts          # 回测结果页只读数据层（v2 电池组 + v1 正式回测组，§12.3）
+│  ├─ clock-data.ts             # 景气时钟只读数据层（v_macro_pit + 沪深300 月末收盘，§12.3）
 │  └─ database.ts               # openDb()：建表、迁移（user_version）、视图、静态元数据 seed（可被脚本复用）
 ├─ shared/
 │  ├─ schema.ts                 # 全部表 DDL、视图、数据源/指标/因子/列单位/序列元数据
+│  ├─ panel-types.ts            # 面板/回测页/时钟页 IPC 数据契约
+│  ├─ panel-logic.ts            # 面板纯逻辑（闸门/温度/判定摘要/格式化）
+│  ├─ clock-logic.ts            # 景气时钟纯逻辑（象限/统计/热图/对照表）
+│  ├─ app-paths.ts              # 统一数据路径解析（canonicalDataDir / resolveAppDbPath）
 │  └─ types.ts                  # 主进程/渲染进程/脚本共享类型
 ├─ phase2/                      # 阶段二（factor-spec-v1）：计算层 + 回测 + 社融/ETF 数据
 │  ├─ cli.ts                    # 命令行：compute / backtest / fetch-etf / ingest-afre / drop-v0
@@ -108,8 +118,9 @@ MacroFactors/
 │  ├─ csv.ts  types 与 tests/   # 测试：spec / panel / signals / backtest / afre / ops
 │  └─ tests/*.test.ts
 ├─ tsconfig.phase2.json         # phase2 编译到 dist-phase2/（不与阶段一 scripts 混编）
-├─ src/                         # React 渲染进程（阶段一仅「数据源状态」页）
-│  ├─ App.tsx  styles.css  main.tsx  global.d.ts
+├─ src/                         # React 渲染进程（7 个标签：总览/仓位/因子/分位/回测/时钟/数据）
+│  ├─ App.tsx  main.tsx  global.d.ts
+│  ├─ modules/                  # Overview / Position / Factors / Percentiles / Backtest / Clock / DataStatus
 ├─ scripts/                     # 同步管线（TypeScript，唯一的 SQLite 写入方）
 │  ├─ sync.ts                   # 同步入口：CLI、同步锁、running 记录、汇总；reset / import-calendar 子命令
 │  ├─ tushare.ts                # Tushare HTTP 客户端：HTTPS、限速/超时/指数退避重试/频控识别/分页/重复页检测/脱敏
@@ -123,11 +134,14 @@ MacroFactors/
 │  ├─ lock.ts                   # 同步锁（app_settings 租约 + 心跳）
 │  ├─ python.ts                 # Python 子进程异步调用（不透传 TUSHARE_TOKEN、超时、JSON 解析、进度回调）
 │  ├─ python/free_sources.py    # 免费源抓取：国债收益率、工业增加值、央行社融、统计局利润、央行发布日历、LPR 回退
+│  ├─ db-location.ts            # 权威库路径解析、旧库一次性迁移（VACUUM INTO）、CLI 路径解析
 │  ├─ types.ts  util.ts
 ├─ tests/                       # 测试基线
 │  ├─ *.test.ts                 # TypeScript 测试（node:test）：入库、发布日历、校验、Tushare 客户端、运维机制、端到端
 │  ├─ python/test_free_sources.py
 │  └─ fixtures/python/          # 回归样本：央行年度表附件、统计局文章页片段、央行新闻列表片段
+├─ electron-builder.yml         # 阶段四打包配置（Win x64 NSIS、asar、extraResources、sync 运行时依赖）
+├─ release/                     # 打包产物（gitignored）：win-unpacked/、MacroFactors-0.1.0-setup-x64.exe
 ├─ requirements.txt             # Python 依赖（全部锁定）；requirements.lock.txt 为完整传递依赖
 ├─ docs/                        # 设计规范与归档（由其他角色维护）
 ├─ data-staging/                # 数据分析师的备料（只读）：发布日历、社融历史等
@@ -238,7 +252,7 @@ MacroFactors/
 
 ---
 
-## 4. 数据库结构（SQLite，`data/macro.db`）
+## 4. 数据库结构（SQLite，权威库 `<appData>/MacroFactors/macro.db`；旧 `data/macro.db` 仅作首次迁移来源/回滚副本）
 
 日期格式约定：**日 = YYYYMMDD**（入库边界统一转换，跨表可直接按日期关联）；月频 period = `YYYY-MM`；季频 = `YYYYQn`；不定期（LPR）= `YYYYMMDD`。
 
@@ -260,7 +274,7 @@ MacroFactors/
 4. **`sync_gap` 待补抓队列**：`(source, gap_key, reason, first_seen, last_attempt, attempts, resolved_at)`。
 5. **`sync_log` 同步与校验日志**
    - `(id, run_id, source, api, started_at, finished_at, last_date, min_date, max_date, fetched_max_date, run_mode, row_count, inserted, total_rows, status, error, notes, duration_ms)`。
-   - 每次同步每个源先写一行 `status='running'`，结束后更新为 `ok|warn|skipped|rate_limited|failed`；校验结果一行（`api='validate:<table>'`，`status ∈ ok|warn|fail`）；发布日历回填 `api='release:refresh'`；关联冒烟 `api='validate:joins'`；重置 `api='reset:<source>'`。
+   - 每次同步每个源先写一行 `status='running'`，结束后更新为 `ok|warn|skipped|rate_limited|failed`；校验结果一行（`api='validate:<table>'`，`status ∈ ok|warn|fail`）；发布日历回填 `api='release:refresh'`；关联冒烟 `api='validate:joins'`；重置 `api='reset:<source>'`；raw 可选清理 `source='_ops'`、`api='prune:raw'`（`run_mode='maintenance'`，§12.4）。
    - `last_date` 统一为**库内覆盖最大日期**；本次抓到的最大日期单列 `fetched_max_date`；`run_mode` 为 `incremental` / `full`。
 6. **元数据**：`source_meta`、`indicator_meta`、`factor_meta`、`column_meta`（列级单位与统一口径换算）、`series_meta`（daily_info 板块与两融交易所的起止与稳定性）、`limit_stats`、`raw_archive`（原始文件哈希）、`app_settings`（含同步锁）、`schema_meta`。
 
@@ -315,10 +329,10 @@ FROM v_macro_pit WHERE indicator IN ('pmi','ppi_yoy','afre_stock_yoy') ORDER BY 
 - **daily_info 上游缺口**：2025-07-31 上交所 A 股（`SH_A`）等 5 个沪市板块行 Tushare 至今不返回（全量重抓后仍缺），`v_market_turnover_daily` 没有这一天；阶段二按缺日处理（不得插值成交易日）。
 - **两融最新一日常不完整**：交易所披露不同步（深交所、北交所周五数据下周一才更新）。`v_margin_daily.provisional = 1` 的交易日不可用于因子；因子口径用 `v_margin_sh_sz_daily`（仅沪深），数据固定滞后 T−1。
 - **`daily_basic` 仅最新交易日快照**；漏跑会缺该日，行数不足 4500 的快照会在下次增量时重拉。
-- **`limit_stats` 窗口**：只计算最近 60 个开市日（`--limit-days` 可调）；`raw_daily` / `raw_stk_limit` 每年约 270 万行、数百 MB，目前不清理，保留策略待定。
+- **`limit_stats` 窗口**：只计算最近 60 个开市日（`--limit-days` 可调）；`raw_daily` / `raw_stk_limit` 每年约 270 万行、数百 MB。阶段四给出**可选**保守清理命令 `prune-raw`（默认预演不删，`--confirm` 才先备份再删过期原始行；因子/回测/跟踪账本/发布日历等受保护表一律不动，详见 §12.4）。默认不删任何数据。
 - **LPR**：Tushare `shibor_lpr` 配额很低（阶段一实测「1 次/小时」，2026-12-20 实测被拒时提示「5 次/天」）；单次全量调用、冷却期或失败时自动用 akshare `macro_china_lpr` 回退（2026-12-21 测试人员的同步已实测 Tushare 主源单次全量成功入库 1,535 期）。当前库内 `raw_shibor_lpr` 为 1,545 期（2013-10-25 ~ 2026-12-21，含 2019-08 改革前日频报价；来源 akshare），状态显示"警告"并在备注里注明回退源与原因。
 - **工业企业利润样本短**：有效 PIT 史从 2023-03 起、累计同比每年换基数，只做展示与交叉验证，不进打分。
-- **打包态**：仓库尚无 electron-builder 配置与 dist 脚本，`free_sources.py` 与 `dist-scripts` 未进包；打包后库路径为 userData，与 CLI 默认路径不同。界面"立即同步"前需要先解决。
+- **打包态**（阶段四已解决，见 §12.1–§12.2）：`electron-builder.yml` 生成 Windows x64 NSIS 安装包；`dist-scripts`（`resources/sync/`，含同步运行时 `better-sqlite3`/`bindings`/`file-uri-to-path`）、`scripts/python/free_sources.py` 与 `requirements{,.lock}.txt` 进包；Python 解释器与 akshare 依赖不随包分发，需系统 Python 3.10+ 并按包内 requirements 安装（§12.1）。开发态、打包安装态与 CLI 统一使用 `<appData>/MacroFactors/macro.db`。
 
 ---
 
@@ -360,7 +374,7 @@ FROM v_macro_pit WHERE indicator IN ('pmi','ppi_yoy','afre_stock_yoy') ORDER BY 
 - **窗口黑屏/GPU 崩溃**：`electron/main.ts` 已沿用 TradeTraining 的禁用 GPU/软件渲染处理；如仍异常，检查第三方注入 DLL 或运行 `npm run build` 后以打包模式启动。
 - **渲染进程安全**：默认 `sandbox: true` + `contextIsolation` + CSP（脚本只允许同源外链，不允许内联与 eval）+ 拦截新窗口与页外导航；开发态由 `vite.config.ts` 给 Vite 注入的模块脚本加一次性 nonce。
 - **同步很慢**：全量 `bond_china_yield` 约占 3–4 分钟；可用 `--skip=bond_china_yield` 缩短；增量约 40 秒。
-- **界面诊断**：可设置 `DIAG_SHOT=<png路径>`、`DIAG_PDF=<pdf>`、`DIAG_TEXT=<txt>`、`DIAG_ACTION=<js>`（可加 `DIAG_EXIT=1`），页面加载约 3 秒后执行可选操作并导出退出；`npm run dev` 与 `npm run build` 后 `electron .` 均支持。
+- **界面诊断**：可设置 `DIAG_SHOT=<png路径>`、`DIAG_PDF=<pdf>`、`DIAG_TEXT=<txt>`、`DIAG_ACTION=<js>`（可加 `DIAG_EXIT=1`），页面加载约 3 秒后执行可选操作并导出退出；`npm run dev`、`npm run build` 后 `electron .` 与打包后的 `MacroFactors.exe` 均支持。截图优先走 CDP `Page.captureScreenshot`（带超时），失败再退回 `capturePage`；进程已禁用遮挡/后台节流开关（`disable-backgrounding-occluded-windows` / `disable-renderer-backgrounding`），避免无头/远程会话下合帧停止导致截图挂起。
 - **手动同步**：界面「立即同步」调用主进程 spawn `dist-scripts/scripts/sync.js`（需先 `npm run build:scripts`，`npm run dev` 会自动构建）；锁被占用时返回「已有同步在运行（run_id=…）…本次未启动」，不会误动残留 running 记录。
 
 ---
@@ -486,7 +500,7 @@ FROM v_macro_pit WHERE indicator IN ('pmi','ppi_yoy','afre_stock_yoy') ORDER BY 
 | 因子详情 | 6 因子按类别分组（组标题吸顶）：因子/方向、当前值（按各因子口径格式化）、滚动分位（0–100 五档色带细轨 + 游标 + 数值 + 温度）、权重（等权 16.7%）、数据日期 + 来源、状态（正常/过期/窗口未满/缺失）；点击行展开近 5 年单因子历史图（上子图原值、下子图滚动分位 0–100 色带 + 80/60/40/20 阈值线 + 当前点圆环，ECharts 5）与计算口径/数据局限；同时只展开一行 |
 | 历史分位与宏观指标 | 3/5/10 年时间范围切换；6 张因子分位小多图（ECharts 分位色带 + 阈值线 + 当前点，同组十字准星联动）；速览卡（PMI 荣枯线、CPI 同比、社融存量同比、10Y 国债、ERP、沪深300 PE 分位）；6 张宏观指标图（制造业 PMI 50 荣枯线、CPI 同比 0 轴、M1−M2 剪刀差 0 轴、社融存量同比、10Y 国债收益率、沪深300 PE(TTM)） |
 | 数据源状态与决策日志 | 左：20 个数据源状态（异常置顶并默认展开；来源/表·接口/覆盖区间/行数/校验/备注；LPR 回退 akshare 备注、两融「数据截至 T−1」；点行展开）+「立即同步」（主进程 spawn 异步同步脚本，逐源进度事件 + 进度条；锁占用时友好提示不启动）；右：signal_log 最近 24 期决策快照（日期/综合分/档位/仓位/理由/事后收益（沪深300）），点击展开各因子分位、m/s/z、风控叠加、数据截止与完整理由；research 下常驻标注「研究记录，非执行建议」，表头注明（研究），行内理由做去执行化处理 |
-| 仓位 / 回测 / 时钟 | 无仓位模式下「仓位」页只保留验证状态说明；完整模式给出占位说明；「回测」「时钟」为后续版本占位（阶段四） |
+| 仓位 / 回测 / 时钟 | 无仓位模式下「仓位」页只保留验证状态说明；完整模式给出占位说明；「回测」「时钟」在阶段三为占位，阶段四已按 design-spec §5.5/§5.6 实现（见 §12.3） |
 
 ### 10.2 工程与文件
 
@@ -494,7 +508,7 @@ FROM v_macro_pit WHERE indicator IN ('pmi','ppi_yoy','afre_stock_yoy') ORDER BY 
 - `electron/panel-data.ts`：主进程只读查询（`loadVerdict` / `loadOverview` / `loadFactors` / `loadMacro` / `loadDataStatus`）；`electron/sync-runner.ts`：手动同步 spawn + 进度广播（同时间只允许一个）；`electron/ipc.ts`：新增 `macro:getOverview`、`macro:getVerdict`、`macro:getFactors`、`macro:getMacro`、`macro:getDataStatus`、`macro:startSync`；`electron/preload.ts`：contextBridge 暴露对应方法与 `onSyncProgress`；`electron/status.ts`：SourceStatus 增加备注摘要/接口名。
 - 渲染层：`src/styles/{tokens,fonts,app}.css`、`src/charts/{chartTheme.ts,EChart.tsx}`（ECharts 5 按需引入 + 单一主题，颜色运行时读 CSS 变量，无渐变/阴影）、`src/components/ui.tsx`、`src/modules/{Overview,Factors,Percentiles,DataStatus}.tsx`、`src/App.tsx`。
 - 闸门口径：`backtest_judgement` 中 `segment='main5' AND criterion='verdict_main_passed'`，取当前规格版本（`factor_spec` 的 `spec_version`）最近一次且有 `backtest_run` 可核对规格的正式判定；`passed=1` → `full`；`passed=0`、无判定或仅有旧规格判定 → `research`（缺省不给仓位）。生效策略：同组 `inc6.increment_keep_afre=1` 且库内有 inc6 信号 → `inc6`（六因子），否则 `main5`。
-- 因子展示元数据以 factor-spec §5.4 为准（`FACTOR_CANONICAL_META`）；库内 `factor_meta` 仍是阶段一占位文案时界面不显示「待阶段二实现 / 需回测标定」。
+- 因子展示元数据以 factor-spec §5.4 为准（`FACTOR_CANONICAL_META`）；阶段四已清理库内 `factor_meta` 阶段一占位文案（§12.5），界面不显示「待阶段二实现 / 需回测标定」。
 - 分位窗口文案按规格写「日频 750 个可用观测 / 月频 36 个月」，不写「近 5 年」（原型示例里的措辞与冻结窗口不一致，以 factor-spec 为准）；顶栏/速览卡的「近 5 年」仅用于综合分自身分布与沪深300 PE 的展示统计。
 
 ### 10.3 块 bootstrap（可选统计项，只读）
@@ -510,7 +524,7 @@ FROM v_macro_pit WHERE indicator IN ('pmi','ppi_yoy','afre_stock_yoy') ORDER BY 
 
 ### 10.5 已知局限（阶段三）
 
-- 回测结果页与景气时钟按计划属阶段四；总览/因子/分位/数据四模块已落地。
+- 回测结果页与景气时钟在阶段三为占位，阶段四已实现（见 §12.3）。
 - 手动同步完整链路（解析进度行、锁占用拒绝、spawn 参数）已实现并测试；本机真机点击同步请用 `npm run dev` 复核（同步脚本需要 `dist-scripts/scripts/sync.js`，`npm run dev` 会自动构建）。
 - 沙箱渲染进程在本机仍会因第三方注入 DLL 自动回退到关闭 sandbox 的渲染进程（隔离/CSP/导航拦截不变）。
 - 因子贡献与理由为等权口径；ERP 三源差异表 `erp_source_diff` 仍为空（有记录时因子详情会显示条数）。
@@ -582,3 +596,110 @@ FROM v_macro_pit WHERE indicator IN ('pmi','ppi_yoy','afre_stock_yoy') ORDER BY 
 
 - `npm test` 79 项（原 78 + v2 展示辅助 1）；`npm run test:phase2` 66 项（原 45 + v2 21：`v2.test.ts` 10、`forward-track.test.ts` 4、`panel-state.test.ts` 2、`v2-status.test.ts` 3 等覆盖候选权重路径与成本、叠加 buffer/five_below 与 release_line、敏感性清单 10 项、bootstrap 确定性与最近秩、判定推导含 fail-closed、`--v2` 守卫、起点月、账本只追加/幂等/缺日/修订不重写、覆盖率与解锁三态、panel_state 五规则、三态 IPC 数据）；`npm run test:python` 24 项；`npm run typecheck`、`npm run build` 通过。
 - 自检截图：`data/snap/v2-overview-{research,baseline,advice}.png`、`v2-position-{research,baseline,advice}.png`、`v2-data-advice.png`（research/advice 为静态快照核对；baseline 为真实运行组状态）。
+
+---
+
+## 12. 阶段四收尾：打包、回测结果页、景气时钟、DB 路径统一与 raw 保留策略（2026-12-22）
+
+主人批准（2026-12-22）。**硬约束保持不变**：`factor-spec-v2` 可执行层与冻结参数（`params_hash=619cffffebcfcd39`）、`factor_spec` / `factor_value` / `signal_log` 及 `backtest_*` 已有运行结果**未改动**；向前纸面跟踪账本 `forward_track_*` 与 campaign `fwd-v2-2027-01` 数据不变（`forward_track_meta` 1 行 `status=running`，`start_month=2027-01`、`end_month=2028-12`；`forward_track_daily` / `forward_track_decision` 0 行，定时追加逻辑沿用 §11.3）；`panel_state` 仍为 `baseline_reference / candidate / passed / running / 0` 个月（`updated_at` 为读取刷新缓存）。设计/原型依据 `docs/design-spec.md` §5.5/§5.6 与 `docs/prototype/{backtest,clock}.html`（docs/ 与 data-staging/ 未改）。
+
+### 12.1 打包（electron-builder + Windows NSIS + Python 运行环境策略）
+
+- **配置** `electron-builder.yml`：`appId=com.avens.macrofactors`、`productName=MacroFactors`、输出 `release/`；应用代码（`dist/**`、`dist-electron/**`、`package.json`）进 `app.asar`，`better-sqlite3` 原生模块 `asarUnpack` 解包到 `resources/app.asar.unpacked/`；Windows x64 NSIS（非 oneClick、非 perMachine、可改安装目录、创建桌面与开始菜单快捷方式）；`signAndEditExecutable: false`（本机无代码签名证书且 7za 无符号链接权限）。
+- **进包资源**（`extraResources` → `resources/sync/`，asar 外）：
+  - `dist-scripts`（同步编译产物）→ `resources/sync/`（filter 排除编译后的 `tests/`，只减体积、运行不依赖；L-1）；
+  - `scripts/python/free_sources.py` → `resources/sync/scripts/python/`；
+  - `requirements.txt` 与 `requirements.lock.txt` → `resources/sync/`；
+  - `node_modules/better-sqlite3`（`package.json`、`lib/**`、`build/Release/better_sqlite3.node`）、`bindings`、`file-uri-to-path` → `resources/sync/node_modules/`。**原因**：打包后主进程从 `resources/sync/scripts/sync.js` spawn 同步脚本，Node 解析裸模块 `better-sqlite3` 不会进入 `app.asar`；带上这三个运行时依赖后 `resources/sync` 可独立加载（已用打包后的 `MacroFactors.exe resources/sync/scripts/sync.js --help` 验证）。
+- **构建命令**：`npm run pack`（仅 `release/win-unpacked/` 目录）与 `npm run dist`（同时生成 NSIS 安装包）。2026-12-22 实测 `npm run dist` 产出：
+  - `release/MacroFactors-0.1.0-setup-x64.exe`（约 91.0 MB；`latest.yml` / `.blockmap` 同在 `release/`）；
+  - `release/win-unpacked/`（便携目录，用于无头冒烟与实机自检）。
+  - `release/` 已加入 `.gitignore`（构建产物不入库）。
+- **Python 运行环境策略**：不随安装包分发 Python 解释器（避免安装包膨胀与多版本 ABI 风险）。A 股数据的大部分源（Tushare 系）与面板/回测/时钟页面不依赖 Python；仅免费源（国债收益率、工业增加值、央行社融、统计局利润、央行发布日历、LPR 回退）需要 **系统 Python 3.10+（实测 3.13）** 与 `requirements.txt` 中锁定版本（akshare 1.18.56 等；完整传递依赖见 `requirements.lock.txt`）。安装后在安装目录执行 `pip install -r "<安装目录>\resources\sync\requirements.txt"`（或按 `requirements.lock.txt` 复现）；可用环境变量 `PYTHON` 指定解释器。缺少 Python/依赖时，同步日志/状态页会给出带 `resources\sync\requirements.txt` 绝对路径的错误提示，界面与已有数据不受影响。
+- **同步资源根解析（H-1 修复）**：`scripts/python.ts` 的 `resolveSyncRoot()` 每次调用解析 `scripts/python/free_sources.py` 与 `requirements.txt` 所在目录——优先显式 `MACRO_SYNC_ROOT`（`electron/sync-runner.ts` 启动手动同步时传入：打包态 `<resources>\sync`、开发态项目根，并作为子进程 cwd），否则探测 `__dirname/..`（打包态 `resources/sync/scripts` → `resources/sync`）与 `__dirname/../..`（开发态 `dist-scripts/scripts` → 项目根），取含 `scripts/python/free_sources.py` 的候选；两处路径（Python 脚本与 requirements 提示）同源。打包实测：假 `PYTHON` 时错误提示指向真实存在的 `release\win-unpacked\resources\sync\requirements.txt`；真实 Python 运行 `--only=gy_zjz` 成功 208 行（2008-02 ~ 2026-11，校验 ok，写入临时库）；开发态假 `PYTHON` 错误提示指向仓库根 `requirements.txt`。
+- **打包冒烟（无头）**：`release/win-unpacked/MacroFactors.exe` + `DIAG_ACTION/DIAG_TEXT/DIAG_SHOT/DIAG_EXIT=1` 实测打开总览、回测（v2/v1）与时钟页，读取权威库并渲染真实数据（文本 `data/app-phase4-packaged-*.txt`、截图 `data/snap/packaged-*.png`）；`resources/sync/scripts/sync.js --help` 通过；`tests/packaging.test.ts` 校验配置与产物布局（全新检出无 `release/` 时跳过产物用例）。未做交互式安装向导点击（NSIS 安装包与 `win-unpacked` 为同一份载荷）。
+
+### 12.2 权威数据库路径统一与迁移 / 回滚
+
+**唯一权威路径**（`shared/app-paths.ts` + `scripts/db-location.ts`，纯路径计算，不依赖 Electron）：
+
+1. 环境变量 `MACRO_DB_PATH`（显式覆盖，测试/运维/回滚用）优先；
+2. 否则 `<appData>/MacroFactors/macro.db`：Windows `%APPDATA%\MacroFactors\macro.db`；macOS `~/Library/Application Support/MacroFactors/macro.db`；Linux `$XDG_CONFIG_HOME|~/.config/MacroFactors/macro.db`。
+
+开发态（`npm run dev` / `electron .`）、打包安装态（`MacroFactors.exe`）与全部 CLI（`npm run sync`、`npm run phase2 …`）都解析到同一权威库；`electron/main.ts` 在 ready 前把 Electron `userData` 也设到同一数据目录（缓存/日志与库同目录），`electron/sync-runner.ts` 给同步子进程显式传 `MACRO_DB_PATH` 与派生数据目录 `MACRO_DATA_DIR`（`raw_archive` 等与库同目录）。旧开发库 `<项目根>/data/macro.db` 不再作为默认写入目标。
+
+**一次性迁移（自动、幂等）**：首次以新版本打开时，若权威库不存在且旧 `<项目根>/data/macro.db` 存在，`scripts/db-location.ts`：
+
+1. 只读打开旧库，用 SQLite `VACUUM INTO` 生成一致快照到权威目录临时文件后原子改名（**不改动旧库**，包括不触发其 WAL checkpoint）；
+2. 把旧 `<项目根>/data/raw_archive/` 复制到权威数据目录 `raw_archive/`（若存在且目标不存在）；
+3. 校验权威库可打开、跟踪 campaign 原样保留并记日志；任何一步失败都不覆盖旧库、不留下半成品目标（失败清理临时文件）。
+   权威库已存在时跳过迁移（不覆盖新库）。
+
+**2026-12-22 实库迁移结果**：权威库 `C:\Users\MSI\AppData\Roaming\MacroFactors\macro.db`（189,714,432 字节，`PRAGMA user_version=4`）已就绪；与旧库逐表核对一致：`backtest_run` 890、`backtest_result` 75,234、`backtest_judgement` 30、`factor_meta` 6、`sync_log` 449、`raw_daily` 339,771、`raw_stk_limit` 344,968、`raw_daily_basic` 11,153；`forward_track_meta` 为 `fwd-v2-2027-01`（`running`、2027-01 ~ 2028-12）、`forward_track_daily`/`forward_track_decision` 0 行、`panel_state` 为 `baseline_reference/candidate/passed/running/0`。旧库 `data/macro.db`（200,884,224 字节）保留未改动，作为回滚副本；`raw_archive` 已复制。此后开发态与打包态实机运行都落在权威库（`panel_state.updated_at` 刷新，其余跟踪数据不变）。
+
+**迁移步骤（需要手动重放时）**：停掉应用与同步 → 确认旧库存在、权威库不存在（若存在先移走）→ 启动应用或执行任一 CLI 命令（`npm run sync -- --help` / `npm run phase2 -- --help` 也会触发路径解析）→ 查看日志 `[db-migrate] 已迁移旧库 → …` → 核对 `forward_track_meta` / `panel_state`。
+
+**回滚步骤**（PowerShell 示例，先停应用与同步）：
+
+```powershell
+# 方案 A（临时，不改文件）：让应用与 CLI 指向旧库或备份
+$env:MACRO_DB_PATH = "D:\workspace\avensProject\MacroFactors\data\macro.db"   # 或 <数据目录>\backup\<备份文件>
+# 方案 B（永久）：移走权威库后重启，会重新从旧库迁移
+Move-Item "$env:APPDATA\MacroFactors\macro.db" "$env:APPDATA\MacroFactors\macro.db.rollback-20261222"
+Remove-Item "$env:APPDATA\MacroFactors\macro.db-wal","$env:APPDATA\MacroFactors\macro.db-shm" -ErrorAction SilentlyContinue
+# 或：用备份覆盖权威库（停应用后，先移走 -wal/-shm）
+Copy-Item "$env:APPDATA\MacroFactors\backup\<备份文件>" "$env:APPDATA\MacroFactors\macro.db" -Force
+```
+
+测试：`tests/db-location.test.ts` 覆盖三平台路径解析、`MACRO_DB_PATH` 优先、首次迁移保留 campaign/panel_state/raw 行并复制 `raw_archive`、旧库保留、二次幂等不覆盖、无旧库不建库、目标已存在不覆盖。
+
+### 12.3 回测结果页与景气时钟
+
+**IPC（只读，不触发运行）**：`macro:getBacktestPage`（`electron/backtest-data.ts`）与 `macro:getClockPage`（`electron/clock-data.ts`），经 preload 暴露 `getBacktestPage` / `getClockPage`；两页与已有 `macro:getV2Status` 共用同一 `panel_state` 三态与 `forward_track_*` 跟踪数据（回测页的向前跟踪区与总览/仓位是同一张跟踪净值图，当前 0 条记录时显示空状态）。
+
+**回测结果页**（`src/modules/Backtest.tsx`，design-spec §5.5）：
+
+- 分组切换默认 **v2 电池**，可切 **v1 正式回测**；标题下常驻「验证记录 · 不构成投资建议」/「真实回测数据 · 生成日期」；**页面不出现建议仓位**。
+- v2 组：五条判定（①–⑤，右对齐关键数值由 `backtest_judgement.detail` 解析为简短数值并保留完整 detail 作为 title）+ 汇总 `v2_battery_passed：5 / 5 通过`；**备注 ④ 常驻**（补块口径按澄清件 01、年化差下界 −0.93pp、距阈值 −1.00pp 余量 0.07pp——余量由解析的 CI 下界动态计算）；样本外纪律说明常驻；候选/冻结参数定义；**向前跟踪 · 纸面记录**（进度 0 / 24、窗口 2027-01 ~ 2028-12、解锁条件、非真实持仓；有跟踪记录后在同一面板渲染候选 vs B2 跟踪净值图）；净值与回撤图（**月末口径**：`backtest_result.monthly_return` 复利为月末净值与月末回撤，库内无日频净值序列，按规范标注、不扩 scope；候选亮白 1.5px、B2 中灰、B1 虚线、B3 点线，上净值下回撤共用 x 轴，十字准星悬停显示当月四条净值与回撤）；6 张指标卡（年化 / 最大回撤 / Calmar / Sharpe / 年换手 / 成本拖累，第二行 B2 值与差值）；敏感性 10 项表（改动 / 候选回撤 / 候选 Calmar / 同窗 B2 两列 / 满足）；bootstrap 90% 置信区间两条 SVG 区间条（点估计 + 90% CI + 琥珀阈值线；区间自 `v2_4_bootstrap` detail 解析、点估计由主段候选−B2 指标计算）；换标的复核 510050 上证 50 / 510880 红利两行 + 扩展段只报告摘要（2009-07 ~ 2023-12：候选 3.16% / 22.78% / 0.139，B2 3.16% / 24.45% / 0.129）。research（电池未运行）时判定为 ○/—、其余区为空状态。
+- v1 组：常驻横幅「历史记录 · v1 方案已停用」（1 通过 4 未通过）；五条判定 + 汇总 `verdict_main_passed：未通过（1 / 5）` + 权重扰动 3/200（要求 ≥ 190，自判定 detail 解析）；样本外 2024-01 ~ 2026-11 表（回撤 10.13% vs 11.41% ✓、Calmar 0.420 vs 0.491 ✗、年化 4.25% vs 5.61%）；「为什么 v1 停用」；样本内 + 样本外连续净值/回撤图（样本外区间 4% 白底标注「已被 v1 消耗」）；指标卡；敏感性 11 项表；逐因子删除 5 行（ERP / 10Y 趋势 / PMI / PPI / 两融，与 B2 回撤 19.49% 比）。
+
+**景气时钟**（`src/modules/Clock.tsx` + `shared/clock-logic.ts`，design-spec §5.6）：
+
+- 数据：`v_macro_pit`（PMI、PPI 同比、CPI 同比，按发布日对齐、当时可得；同发布日多期取最新期/最新 vintage）+ `v_index_daily_latest`（000300.SH 月末收盘，后续 r3 / r6 = 3 / 6 个月后月末收盘收益，不含股息，无未来月份为 null）；实库 **263 个月点**（2005-02 ~ 2026-12，asOf=2026-12-21），与设计原型逐点一致。
+- 2×2 象限解释型：增长轴 PMI 阈值 50；通胀轴默认 PPI 同比阈值 0，可切 CPI 同比阈值 2%；象限名用通用叫法（过热 / 复苏 / 滞胀 / 衰退）；历史点 15% 白、近 12 月 42% 白、当前点亮白圆环 + 数据期；当前象限 4% 白底；悬停显示当月 PMI、通胀读数、所属象限与后 3 / 6 月表现。
+- 当前象限卡：象限名 + 读数 + 历史同象限月数/占比（**样本月数直示**：PPI 轴当前滞胀 21 个月 / 8%；CPI 轴当前衰退 50 个月 / 19%）+ 后 3 / 6 个月中位数、四分位、上涨占比（PPI 轴滞胀：后 3 个月中位 −1.1%、四分位 −8.5% ~ +3.8%、上涨 37%、19 个月；后 6 个月中位 +3.5%、四分位 −10.5% ~ +7.1%、上涨 53%、17 个月）+ 全部月份对照（后 3 月 +0.7% / 后 6 月 +1.6%）+ 局限说明。
+- 历史同象限后续表现点带（后 3 / 6 个月两条，中位数竖线 + 四分位浅带，横轴截到 −45% ~ +65%，超界空心贴边）；4×4 分格中位收益热图（增长/通胀各按历史四分位分 4 档，蓝涨琥珀跌、透明度 ≤ 50%，不足 5 个月不填色写「样本不足」）；四个象限对照表（当前象限行加粗）；「研究用途 · 解释而非预测」与「不进入仓位建议」常驻。
+- **3D 收益柱阵**：按 D5/§6.4 默认关闭且**未实现**（应用禁用硬件加速，软件渲染下拖拽 ≥ 30fps 红线未实测达标，不做降级动画），页面仅显示禁用态开关与启用条件说明，2D 热图作为等价视图。
+
+**两页截图与文本自检**（`data/` 为 gitignored 诊断产物）：`data/snap/backtest-v2.png`、`backtest-v1.png`、`clock-ppi.png`、`clock-cpi.png`、`packaged-overview.png`、`packaged-backtest.png`、`packaged-clock.png`；文本 `data/app-phase4-{backtest-v2,backtest-v1,clock-ppi,clock-cpi,packaged-overview,packaged-backtest,packaged-clock}.txt`。
+
+### 12.4 raw 原始数据保留策略（保守、可选、默认不删）
+
+- **原则**：因子/研究层/回测/跟踪账本/发布日历/宏观指标所需历史一律保留（`phase2/retention.ts` 的 `PROTECTED_TABLES` 列 48 张受保护表/视图，清理命令绝不触碰）；只对 `raw_daily`、`raw_stk_limit`（个股日线/涨跌停价，仅服务涨跌停家数重算且派生结果已落 `limit_stats`）与 `raw_daily_basic`（源本身只保留最新快照）做按交易日窗口的可选裁剪。
+- **默认窗口**：`raw_daily` / `raw_stk_limit` 保留最近 **250 个交易日**（下限 120 日，覆盖默认 `--limit-days=60` 与常见手工重算窗口）；`raw_daily_basic` 保留最近 **5 个交易日**快照。`limit_stats` 历史不受影响。
+- **命令**：`npm run phase2 -- prune-raw`（默认预演：打印各表总行数/日期覆盖/保留截止/可删行数/受保护表数，**不删除、不备份、不加锁**）；加 `--confirm` 才执行：`--keep-days=N`（≥120）、`--daily-basic-days=N`（≥1）。
+- **执行顺序（`applyRawRetention`）**：守卫目标表不在受保护清单 → 获取同步锁（锁被占用则拒绝且不写备份）→ `VACUUM INTO` 备份到 `<数据目录>/backup/macro.db.bak-<时间>-before-prune-raw`（失败则不删任何数据）→ 单事务内 `DELETE … WHERE trade_date < cutoff` → 写 `sync_log` 审计行（`source='_ops'`、`api='prune:raw'`、`run_mode='maintenance'`、`status='ok'`，`notes` 含备份路径、截止日与各表删除行数）→ 提交。不执行 `VACUUM`。
+- **实库预演（2026-12-22，未加 `--confirm`，未删任何数据）**：`raw_daily` 339,771 行（20260918~20261221，保留截止 20260918，可删 0）；`raw_stk_limit` 344,968 行（覆盖同上，可删 0）；`raw_daily_basic` 11,153 行（20261218~20261221，可删 0）；受保护表 48 张。
+- **回滚**：停应用 → 把 `<数据目录>/backup/macro.db.bak-<时间>-before-prune-raw` 复制覆盖 `<数据目录>/macro.db`（先移走 `-wal`/`-shm`），或临时设 `MACRO_DB_PATH` 指向备份文件；审计行里的 `notes.backup` 记录备份路径。
+- 测试：`phase2/tests/retention.test.ts` 3 项（计划与 120 日下限守卫；默认预演不删；`--confirm` 先备份后删、备份含删除前全量且可回滚、受保护表不动、窗口内保留、审计行字段、重复执行无新删除；同步锁占用拒绝且不写备份）。
+
+### 12.5 factor_meta 占位文案清理
+
+- `shared/schema.ts` 的 `FACTOR_REGISTRY` 按 factor-spec §5.4 / v2 §3 更新为规范元数据：`status='active'`，名称/分类/方向/口径（如 `margin_sentiment` =「两融情绪（反向）」「越高越利空（反向）」，来源 `margin(SSE,SZSE).rzye; daily_info float_mv`），移除「待阶段二实现 / 需回测标定」占位文案；研究层展示口径不变（`factor_value`/`signal_log` 不动）。
+- `openDb()` 的 `seedMeta` 每次打开库时按 `status` 以外的展示字段更新 `factor_meta`（旧库打开即清理）；实库 `factor_meta` 6 行已是规范文案。测试 `tests/factor-meta.test.ts` 2 项（与 `phase2` 的 `FACTOR_META_V1` 逐项一致；旧库占位文案在打开时被更新且不改 `factor_value`/`signal_log`）。
+
+### 12.6 测试基线（2026-12-22）
+
+- `npm test`：**102 项全部通过**（原 79 + `tests/db-location.test.ts` 4 + `tests/factor-meta.test.ts` 2 + `tests/backtest-page.test.ts` 5 + `tests/clock-page.test.ts` 7 + `tests/packaging.test.ts` 5（含 H-1 同步资源根回归：模拟打包态/开发态目录与假 `PYTHON` 错误提示路径）等；覆盖打包配置/产物布局、权威路径与迁移、因子元数据、回测页 v2/v1 数据层、时钟数据层与纯逻辑）。
+- `npm run test:phase2`：**69 项全部通过**（原 66 + `phase2/tests/retention.test.ts` 3）。
+- `npm run test:python`：**24 项通过**；`npm run typecheck`（渲染进程/Electron/同步脚本三套）通过；`npm run build`、`npm run build:scripts`、`npm run dist` 通过。
+- 无头/实机自检：开发态 `electron .` 与打包态 `MacroFactors.exe` 均以 `DIAG_TEXT/DIAG_SHOT` 核对总览/回测 v2/回测 v1/时钟 PPI/时钟 CPI 的真实渲染文本与截图（见 §12.3）；打包产物 `resources/sync/scripts/sync.js --help` 通过。
+
+### 12.7 已知局限与未做事项
+
+- 3D 收益柱阵未实现（默认关闭；软件渲染 30fps 红线未验证达标；以 2D 4×4 分格热图替代）。
+- 回测曲线为月末口径（`backtest_result.monthly_return` 复利；库内无日频净值序列）；页面不展示年度收益柱状图（原型 v2 未含，规格也未要求）。
+- Python 解释器不随包分发：免费源需要系统 Python 3.10+ 并按 `resources/sync/requirements.txt` 安装依赖；Tushare 源不需要。打包后的 `resources/sync` 同步脚本已带运行时 `better-sqlite3`，但完整联网同步仍需目标机器配置 `TUSHARE_TOKEN`（可选 Python）。
+- `phase2` CLI（`prune-raw` 等运维命令）仍在源码仓库通过 `npm run phase2 -- …` 运行，未独立打进安装包；与界面使用同一权威库。
+- 安装包未代码签名（`signAndEditExecutable: false`），其他机器首次运行可能触发 SmartScreen 提示；交互式 NSIS 安装向导未在本轮自动点击验证（使用同一载荷的 `win-unpacked` 无头实机自检）。
+- 跨平台打包配置只验证了 Windows x64；macOS/Linux 路径解析已有单测但未出对应安装包。

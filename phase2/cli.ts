@@ -21,6 +21,8 @@ import { runV2Backtest } from './v2-battery'
 import { v2Guard } from './v2-spec'
 import { activateForwardTrack, appendForwardTracking, evaluateForwardTrack, forwardTrackStatus } from './forward-track'
 import { refreshPanelState } from './panel-state'
+import { resolveCliDbPath } from '../scripts/db-location'
+import { applyRawRetention, planRawRetention, renderRetentionPlan, DEFAULT_KEEP_DAYS, DEFAULT_DAILY_BASIC_KEEP_DAYS } from './retention'
 import fs from 'fs'
 
 const PROJECT_ROOT = path.resolve(__dirname, '..', '..')
@@ -36,9 +38,7 @@ function hasFlag(argv: string[], name: string): boolean {
 }
 
 function dbPathOf(argv: string[]): string {
-  const fromArg = argValue(argv, 'db')
-  if (fromArg) return path.resolve(fromArg)
-  return (process.env.MACRO_DB_PATH ?? '').trim() || path.join(PROJECT_ROOT, 'data', 'macro.db')
+  return resolveCliDbPath(PROJECT_ROOT, argValue(argv, 'db'))
 }
 
 function usage(): void {
@@ -57,8 +57,12 @@ function usage(): void {
   forward-track activate --signoff=YYYY-MM-DD [--start-month=YYYY-MM]  签核后激活 24 个月跟踪 campaign（需电池已通过）
   forward-track append [--as-of=YYYYMMDD] [--dry-run]  追加跟踪账本（只追加；缺日 data_gap=1；不插值、不重写历史）
   forward-track evaluate [--as-of=YYYYMMDD]  24 个月期末评估：覆盖率、v2_6_forward_track、v2_unlock_advice、panel_state
+  prune-raw [--confirm] [--keep-days=250] [--daily-basic-days=5]
+                                         可选 raw 保留清理：默认仅预演；--confirm 才先 VACUUM INTO 备份到 <数据目录>/backup/，
+                                         再在同步锁内删除 raw_daily/raw_stk_limit 超过保留窗口的原始行（默认 250 交易日）+ raw_daily_basic
+                                         超过窗口的快照（默认 5 日），审计写 sync_log（api='prune:raw'）；受保护表（因子/回测/账本/发布日历/宏观）不触碰
   drop-v0 --confirm                      删除旧利润表 raw_nbs_industrial_profit_v0（事务内 + 审计）
-公共选项：--db=<path>（默认 data/macro.db 或 MACRO_DB_PATH）`)
+公共选项：--db=<path>（默认权威路径 <appData>/MacroFactors/macro.db；也可用环境变量 MACRO_DB_PATH）`)
 }
 
 function printSignalSummary(suite: SuiteJson): void {
@@ -268,6 +272,38 @@ function main(): void {
         upsertBootstrapSection(formalReport, res)
         console.log(`已补进正式报告统计段：${formalReport}`)
       }
+    }
+    return
+  }
+
+  if (cmd === 'prune-raw') {
+    const keepRaw = argValue(argv, 'keep-days')
+    const dailyRaw = argValue(argv, 'daily-basic-days')
+    const keepDays = keepRaw ? Number(keepRaw) : DEFAULT_KEEP_DAYS
+    const dailyBasicKeepDays = dailyRaw ? Number(dailyRaw) : DEFAULT_DAILY_BASIC_KEEP_DAYS
+    if (!Number.isFinite(keepDays) || keepDays < 120) throw new Error(`--keep-days 必须 ≥ 120（默认 ${DEFAULT_KEEP_DAYS}），收到 ${keepRaw}`)
+    if (!Number.isFinite(dailyBasicKeepDays) || dailyBasicKeepDays < 1) throw new Error(`--daily-basic-days 必须 ≥ 1（默认 ${DEFAULT_DAILY_BASIC_KEEP_DAYS}），收到 ${dailyRaw}`)
+    const db = openDb(dbPath)
+    try {
+      const plan = planRawRetention(db, { keepDays, dailyBasicKeepDays })
+      console.log(renderRetentionPlan(plan))
+      const res = applyRawRetention(db, dbPath, {
+        confirm: hasFlag(argv, 'confirm') && !hasFlag(argv, 'dry-run'),
+        keepDays,
+        dailyBasicKeepDays,
+        now,
+        log: (m) => console.log(m),
+      })
+      console.log(res.message)
+      if (!res.applied && !hasFlag(argv, 'confirm')) {
+        console.log('提示：未加 --confirm，本次未删除任何数据（保守默认）。')
+      }
+      if (res.applied) {
+        console.log(`  删除明细：${Object.entries(res.deletedByTable).map(([k, n]) => `${k} ${n} 行`).join('，')}`)
+        console.log('  回滚：停止应用后用备份文件覆盖权威库（或设置 MACRO_DB_PATH 指向备份），并重启应用/CLI。')
+      }
+    } finally {
+      db.close()
     }
     return
   }

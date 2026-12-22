@@ -1,0 +1,452 @@
+{
+ "title": "MacroFactors data-staging/v3-candidates: feasibility samples for the candidate 7th factor (DR007/R007, RMB FX, CSI 300 dividend yield)",
+ "generated_at": "2026-12-22T21:14:08",
+ "builder": "数据分析师 (Orca bot); scripts in scripts/",
+ "conventions": {
+  "encoding": "UTF-8 without BOM; LF line endings",
+  "date": "YYYY-MM-DD",
+  "month": "YYYY-MM",
+  "quarter": "YYYYQn",
+  "percent": "% (e.g. 1.75 means 1.75%)",
+  "units": "见 README 每个文件的字段说明"
+ },
+ "sources": {
+  "tushare": {
+   "endpoint": "https://api.tushare.pro",
+   "token": "env TUSHARE_TOKEN (not stored)",
+   "calls": {
+    "shibor": {
+     "period": "2006-10-08..2026-12-22",
+     "rows": 5026,
+     "fetched_at": "2026-12-22T20:46:49",
+     "pagination": "single call caps at 2000 rows -> fetched in 4-year chunks"
+    },
+    "fx_midrate": {
+     "ts_code": "CNYUSD",
+     "rows": 8113,
+     "fetched_at": "2026-12-22T20:46:52",
+     "pagination": "3000 rows per call -> 3 windows"
+    },
+    "fx_daily": {
+     "ts_code": "USDCNH.FXCM",
+     "rows": 4510,
+     "fetched_at": "2026-12-22T20:46:22",
+     "by_year": {
+      "2010": 0,
+      "2011": 0,
+      "2012": 225,
+      "2013": 291,
+      "2014": 307,
+      "2015": 302,
+      "2016": 306,
+      "2017": 299,
+      "2018": 304,
+      "2019": 297,
+      "2020": 305,
+      "2021": 309,
+      "2022": 309,
+      "2023": 328,
+      "2024": 313,
+      "2025": 307,
+      "2026": 308
+     }
+    },
+    "index_weight": {
+     "index_code": "000300.SH",
+     "rows": 10800,
+     "fetched_at": "2026-12-22T20:46:31"
+    },
+    "index_weight_early": {
+     "index_code": "000300.SH",
+     "years": "2010..2023",
+     "rows": 50400,
+     "fetched_at": "2026-12-22T20:53:14"
+    },
+    "daily_basic_2024_2026": {
+     "days": 720,
+     "rows": 261244,
+     "fetched_at": "2026-12-22T20:52:17",
+     "stats": {
+      "requests": 720,
+      "retries": 0,
+      "rate_waits": 0
+     }
+    },
+    "daily_basic_month_ends_2010_2023": {
+     "months": 168,
+     "rows": 106545,
+     "fetched_at": "2026-12-22T20:55:32",
+     "stats": {
+      "requests": 182,
+      "retries": 0,
+      "rate_waits": 0
+     }
+    }
+   },
+   "meta_stats": {
+    "stats": {
+     "requests": 93,
+     "retries": 0,
+     "rate_waits": 0
+    },
+    "done_at": "2026-12-22T20:46:31"
+   }
+  },
+  "chinamoney": {
+   "repo_fixing_url": "https://www.chinamoney.com.cn/ags/ms/cm-u-bk-currency/FrrHis",
+   "repo_fixing": {
+    "dates": null,
+    "fetched_at": "2026-12-22T20:41:52",
+    "years": [
+     2000,
+     2001,
+     2002,
+     2003,
+     2004,
+     2005,
+     2006,
+     2007,
+     2008,
+     2009,
+     2010,
+     2011,
+     2012,
+     2013,
+     2014,
+     2015,
+     2016,
+     2017,
+     2018,
+     2019,
+     2020,
+     2021,
+     2022,
+     2023,
+     2024,
+     2025,
+     2026
+    ]
+   },
+   "rmb_index_url": "https://www.chinamoney.com.cn/ags/ms/cm-u-bk-fx/RmbIdxHis",
+   "rmb_index_fetched_at": "2026-12-22T20:41:53",
+   "static_csv": {
+    "files": [
+     "frr-chrt.csv",
+     "fdr-chrt.csv",
+     "prr-chrt.csv",
+     "orr-chrt.csv",
+     "iblr-chrt.csv"
+    ],
+    "url": "https://www.chinamoney.com.cn/r/cms/www/chinamoney/data/currency/<name>"
+   }
+  },
+  "pbc_omo": {
+   "list_url": "https://www.pbc.gov.cn/zhengcehuobisi/125207/125213/125431/125475/index.html",
+   "list_pages": 152,
+   "list_items": 3040,
+   "list_fetched_at": "2026-12-22T20:41:42",
+   "list_stats": {
+    "requests": 152,
+    "retries": 0,
+    "failed": 0
+   },
+   "articles": 3036,
+   "articles_fetched_at": "2026-12-22T21:07:12",
+   "articles_refetched_at": "2026-12-22T21:09:14",
+   "articles_stats": {
+    "requests": 3036,
+    "retries": 0,
+    "failed": 0
+   },
+   "notes": "articles for 2012-11-01..2026-12-22 parsed; 35 combined MLF+reverse-repo announcements re-fetched with balanced-div extraction (omo_refetch.py)"
+  },
+  "akshare": {
+   "currency_boc_safe": {
+    "ok": true,
+    "rows": 8113,
+    "cols": [
+     "日期",
+     "美元",
+     "欧元",
+     "日元",
+     "港元",
+     "英镑",
+     "澳元",
+     "新西兰元",
+     "新加坡元",
+     "瑞士法郎",
+     "加元",
+     "澳门元",
+     "林吉特",
+     "卢布",
+     "兰特",
+     "韩元",
+     "迪拉姆",
+     "里亚尔",
+     "福林",
+     "兹罗提",
+     "丹麦克朗",
+     "瑞典克朗",
+     "挪威克朗",
+     "里拉",
+     "比索",
+     "泰铢"
+    ],
+    "seconds": 4.6,
+    "file": "ak_currency_boc_safe.csv"
+   },
+   "stock_zh_index_value_csindex_000300": {
+    "ok": true,
+    "rows": 20,
+    "cols": [
+     "日期",
+     "指数代码",
+     "指数中文全称",
+     "指数中文简称",
+     "指数英文全称",
+     "指数英文简称",
+     "市盈率1",
+     "市盈率2",
+     "股息率1",
+     "股息率2"
+    ],
+    "seconds": 0.3,
+    "file": "ak_csindex_000300.csv"
+   },
+   "stock_a_gxl_lg_上证A股": {
+    "ok": true,
+    "rows": 5336,
+    "cols": [
+     "日期",
+     "股息率"
+    ],
+    "seconds": 0.9,
+    "file": "ak_gxl_上证A股.csv"
+   },
+   "stock_a_gxl_lg_深证A股": {
+    "ok": true,
+    "rows": 5336,
+    "cols": [
+     "日期",
+     "股息率"
+    ],
+    "seconds": 0.9,
+    "file": "ak_gxl_深证A股.csv"
+   },
+   "stock_a_gxl_lg_创业板": {
+    "ok": true,
+    "rows": 4165,
+    "cols": [
+     "日期",
+     "股息率"
+    ],
+    "seconds": 1.5,
+    "file": "ak_gxl_创业板.csv"
+   },
+   "forex_hist_em_USDCNH": {
+    "ok": false,
+    "error": "ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))",
+    "seconds": 0.3
+   },
+   "repo_rate_query_FR": {
+    "ok": true,
+    "rows": 746,
+    "cols": [
+     "date",
+     "FR001",
+     "FR007",
+     "FR014"
+    ],
+    "seconds": 0.4,
+    "file": "ak_repo_rate_query_FR.csv"
+   },
+   "repo_rate_query_FDR": {
+    "ok": true,
+    "rows": 249,
+    "cols": [
+     "date",
+     "FDR001",
+     "FDR007",
+     "FDR014"
+    ],
+    "seconds": 0.3,
+    "file": "ak_repo_rate_query_FDR.csv"
+   }
+  },
+  "macro_db": {
+   "path": "data/macro.db",
+   "mode": "sqlite3 URI mode=ro&immutable=1 (no sidecar files created)",
+   "used_for": "SSE trade calendar only"
+  }
+ },
+ "files": [
+  {
+   "file": "README.md",
+   "rows": "",
+   "bytes": 27170,
+   "sha256": "fc31fae0b1e196ee163deb68a99a32ae41b7bac257c8ba24f083ed52ee7c8103"
+  },
+  {
+   "file": "cfets_rmb_index_sample.csv",
+   "rows": 55,
+   "bytes": 1730,
+   "sha256": "fada3abedb1865bca73a7288a0f802c24b9e473c57a66d824cafc9202dd401bf"
+  },
+  {
+   "file": "csi300_dividend_yield_monthly_2010_2026.csv",
+   "rows": 203,
+   "bytes": 14059,
+   "sha256": "e1c6343489128b63421d5f6dee0fb5763ff3f79b2a30e9ce8031805a86f5c043"
+  },
+  {
+   "file": "csi300_dividend_yield_sample.csv",
+   "rows": 720,
+   "bytes": 45555,
+   "sha256": "08144f253fa8b86786d9fc2dc87bd82d6702274ebd5ad5c0c58f33a1c74c1e43"
+  },
+  {
+   "file": "csi300_official_valuation_latest20.csv",
+   "rows": 20,
+   "bytes": 714,
+   "sha256": "c35bd6b58d15c1d28418d3a38dc04a38ec8686ac7105ef2dd15824f944b8a94a"
+  },
+  {
+   "file": "dr007_r007_sample.csv",
+   "rows": 740,
+   "bytes": 52655,
+   "sha256": "0f71f3431f9f4bf682d7f81251674737eb8b0349d1641acfb401c485fa6a4e07"
+  },
+  {
+   "file": "exchange_repo_sample.csv",
+   "rows": 720,
+   "bytes": 40566,
+   "sha256": "ae1aa248fcf700b37e33ad9cbfcdc233e1d629cde1200861da8ac6df3d00e7c3"
+  },
+  {
+   "file": "market_dividend_yield_lg_sample.csv",
+   "rows": 720,
+   "bytes": 18563,
+   "sha256": "4d155a24eea75952fda46c3761a42da33dc17ffd685c86ac032c14fcf09b22a6"
+  },
+  {
+   "file": "omo_7d_policy_rate_long.csv",
+   "rows": 6455,
+   "bytes": 155968,
+   "sha256": "15b4b39348feaac661349bc17377d63dc633602d5d68b5f071e759937703f4d8"
+  },
+  {
+   "file": "omo_operations_parsed_2012_2026.csv",
+   "rows": 2912,
+   "bytes": 476395,
+   "sha256": "4c357eb2ad322c85affcc0265f7d2cd21dd0a76e2ecfa480ea7bda1ce22d2985"
+  },
+  {
+   "file": "omo_policy_rate_changes_2012_2026.csv",
+   "rows": 30,
+   "bytes": 4733,
+   "sha256": "ac56491c766fc2f24bc0053d4638f85379d817c041d955332b536ce7941277d3"
+  },
+  {
+   "file": "repo_fixing_long_history.csv",
+   "rows": 6745,
+   "bytes": 229524,
+   "sha256": "a943cbf0ce3171c01bd21b558f1a20da2a671ffebbb234a9eea391b138c190da"
+  },
+  {
+   "file": "shibor_long_history.csv",
+   "rows": 5026,
+   "bytes": 305616,
+   "sha256": "944df886440b92e56959f9de25d3d2a8d57a3e6aad7ce58fd020ea7f7bd4b5df"
+  },
+  {
+   "file": "usdcnh_fxcm_raw.csv",
+   "rows": 4510,
+   "bytes": 354804,
+   "sha256": "02d60d51515ac97374e017499521bc92b62584ad1f6d459771cde41f9326f929"
+  },
+  {
+   "file": "usdcny_mid_long_history.csv",
+   "rows": 8113,
+   "bytes": 258588,
+   "sha256": "27dab69892c446b2d2b690df96aced2d7367dc216ff945358e5bea83302467e7"
+  },
+  {
+   "file": "usdcny_sample.csv",
+   "rows": 721,
+   "bytes": 24773,
+   "sha256": "e3f54b09cafd48229110be8a0272333e31b4a942d559c413925391015c06a4a5"
+  },
+  {
+   "file": "scripts/README.md",
+   "rows": "",
+   "bytes": 5917,
+   "sha256": "221d947ada9e7d59ee1bba138f02ebbc4c99bf3253453b0aa2f068fb073974d7"
+  },
+  {
+   "file": "scripts/build_dv_out.py",
+   "rows": "",
+   "bytes": 6859,
+   "sha256": "07f2c18f13758d6be1e5b490cb3ddde8c2f43f6644a25aa71759ec34f2fc964e"
+  },
+  {
+   "file": "scripts/build_fx.py",
+   "rows": "",
+   "bytes": 4293,
+   "sha256": "896b99e472597b3d9119e9df8b0499bbf8acfae8f941ba6c9cc8e10f86f5fd0a"
+  },
+  {
+   "file": "scripts/build_manifest.py",
+   "rows": "",
+   "bytes": 5075,
+   "sha256": "17b35626977860d9442d0ceadedac8dc1670bb730297ff3257c7cf7453af5d0d"
+  },
+  {
+   "file": "scripts/build_rates.py",
+   "rows": "",
+   "bytes": 11148,
+   "sha256": "4e6c4ad92464132e862894a243b1e37d256c2844bddf0335ca7aa5db8a132fe6"
+  },
+  {
+   "file": "scripts/cm_fetch.py",
+   "rows": "",
+   "bytes": 3560,
+   "sha256": "a658d8bee9f781d1ff1eb5b5c7241baa3f592bd9eaa283b675f56f15d1ffce48"
+  },
+  {
+   "file": "scripts/fetch_akshare.py",
+   "rows": "",
+   "bytes": 2369,
+   "sha256": "b876f085de0ef7397e8c623a63291b9d85ee27072aa4aa6fe8e55eee375a1d99"
+  },
+  {
+   "file": "scripts/omo_articles.py",
+   "rows": "",
+   "bytes": 6550,
+   "sha256": "4383e30919f52a133b297201d669c3a8774b25246731c7df11c51954b5fe3e45"
+  },
+  {
+   "file": "scripts/omo_list.py",
+   "rows": "",
+   "bytes": 2967,
+   "sha256": "b5c6918927fd2b97783254f2190e267dffd3c56ea8b24b20e0123adebc72305a"
+  },
+  {
+   "file": "scripts/omo_refetch.py",
+   "rows": "",
+   "bytes": 2055,
+   "sha256": "ee3b6cb59abe1d72b5a353eba5e980fe9d92cbf5ae1e609510d11b6b8547c4d1"
+  },
+  {
+   "file": "scripts/ts_early_monthly.py",
+   "rows": "",
+   "bytes": 4091,
+   "sha256": "569fd4258c9be26b0c28c22299881ea65ffe68aaecbaef9cd7d4b20301b12158"
+  },
+  {
+   "file": "scripts/ts_fetch.py",
+   "rows": "",
+   "bytes": 7531,
+   "sha256": "2535a7c6829eda452da699d99bda05228301fb172d90e3f1c4f0f13241c7bfc2"
+  }
+ ]
+}

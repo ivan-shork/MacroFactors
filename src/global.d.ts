@@ -1,5 +1,7 @@
 import type { StatusPayload } from '../shared/types'
 import type {
+  BacktestViewPayload,
+  ClockPayload,
   DataStatusPayload,
   FactorsPayload,
   MacroPayload,
@@ -24,6 +26,8 @@ declare global {
       startSync: () => Promise<StartSyncResult>
       getPanelState: () => Promise<PanelStatePayload>
       getV2Status: () => Promise<V2StatusPayload>
+      getBacktestPage: () => Promise<BacktestViewPayload>
+      getClockPage: () => Promise<ClockPayload>
       onSyncProgress: (callback: (event: SyncProgressEvent) => void) => () => void
     }
   }

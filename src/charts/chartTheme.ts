@@ -8,15 +8,15 @@
  */
 import { init, use, connect, type EChartsCoreOption, type EChartsType } from 'echarts/core'
 import { LineChart, ScatterChart } from 'echarts/charts'
-import { GridComponent, TooltipComponent, MarkLineComponent, MarkAreaComponent } from 'echarts/components'
+import { GridComponent, TooltipComponent, MarkLineComponent, MarkAreaComponent, LegendComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
 import { fmtCompactDate, fmtSigned, formatFactorValue, GRADE_LABELS } from '../../shared/panel-logic'
-import type { FactorHistoryPoint, FactorSnapshot, MacroChartSeries, TrendPoint } from '../../shared/panel-types'
+import type { CurveView, FactorHistoryPoint, FactorSnapshot, MacroChartSeries, TrendPoint } from '../../shared/panel-types'
 
 let registered = false
 export function ensureCharts(): void {
   if (registered) return
-  use([LineChart, ScatterChart, GridComponent, TooltipComponent, MarkLineComponent, MarkAreaComponent, CanvasRenderer])
+  use([LineChart, ScatterChart, GridComponent, TooltipComponent, MarkLineComponent, MarkAreaComponent, LegendComponent, CanvasRenderer])
   registered = true
 }
 
@@ -680,6 +680,163 @@ export function macroChartOption(tokens: ChartTokens, series: MacroChartSeries):
           ]
         : []),
     ],
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 回测结果页（§5.5）：净值折线（上）+ 回撤水下曲线（下），共用 x 轴（月末口径）
+// 候选 / 主策略 亮白 1.5px 实线；B2 中灰 1px 实线；B1 暗灰虚线；B3 暗灰点线
+// ---------------------------------------------------------------------------
+function curveStyle(tokens: ChartTokens, role: string): { color: string; width: number; type?: number[] } {
+  if (role === 'candidate' || role === 'main') return { color: tokens.text1, width: 1.5 }
+  if (role === 'B2') return { color: tokens.text2, width: 1 }
+  if (role === 'B1') return { color: tokens.text3, width: 1, type: [4, 3] }
+  return { color: tokens.text3, width: 1, type: [1, 3] }
+}
+
+export function backtestCurveOption(
+  tokens: ChartTokens,
+  curve: CurveView,
+  opts: { oosStartMonth?: string | null; oosLabel?: string | null } = {},
+): EChartsCoreOption {
+  const { months, series } = curve
+  const oosStart = opts.oosStartMonth && months.includes(opts.oosStartMonth) ? opts.oosStartMonth : null
+  const lastMonth = months[months.length - 1]
+  const legendNames = series.map((s) => s.label)
+  const markAreaBase = oosStart
+    ? [{ xAxis: oosStart, itemStyle: { color: 'rgba(255,255,255,0.04)' } }, { xAxis: lastMonth }]
+    : null
+  const navSeries = series.map((s, i) => {
+    const st = curveStyle(tokens, s.role)
+    return {
+      name: s.label,
+      type: 'line',
+      xAxisIndex: 0,
+      yAxisIndex: 0,
+      data: s.nav,
+      showSymbol: false,
+      symbol: 'none',
+      connectNulls: false,
+      z: s.role === 'candidate' || s.role === 'main' ? 5 : 3,
+      lineStyle: { color: st.color, width: st.width, type: st.type },
+      itemStyle: { color: st.color },
+      emphasis: { disabled: true },
+      ...(i === 0 && markAreaBase
+        ? {
+            markArea: {
+              silent: true,
+              itemStyle: { color: 'rgba(255,255,255,0.04)' },
+              label: {
+                show: true,
+                position: 'insideTop',
+                distance: 4,
+                color: tokens.text3,
+                fontSize: 11,
+                fontFamily: tokens.fontNum,
+                formatter: opts.oosLabel ?? '',
+              },
+              data: [markAreaBase],
+            },
+          }
+        : {}),
+    }
+  })
+  const ddSeries = series.map((s, i) => {
+    const st = curveStyle(tokens, s.role)
+    const primary = s.role === 'candidate' || s.role === 'main'
+    return {
+      name: `${s.label} 回撤`,
+      type: 'line',
+      xAxisIndex: 1,
+      yAxisIndex: 1,
+      data: s.dd,
+      showSymbol: false,
+      symbol: 'none',
+      connectNulls: false,
+      z: primary ? 5 : 3,
+      lineStyle: { color: st.color, width: st.width, type: st.type },
+      itemStyle: { color: st.color },
+      ...(primary ? { areaStyle: { color: 'rgba(232,236,242,0.06)', origin: 'start' } } : {}),
+      emphasis: { disabled: true },
+      ...(i === 0 && markAreaBase
+        ? { markArea: { silent: true, itemStyle: { color: 'rgba(255,255,255,0.04)' }, data: [markAreaBase] } }
+        : {}),
+    }
+  })
+  return {
+    ...baseOption(tokens),
+    grid: [
+      { left: 10, right: 16, top: 42, height: '50%', containLabel: true },
+      { left: 10, right: 16, top: '68%', bottom: 12, containLabel: true },
+    ],
+    legend: {
+      show: true,
+      top: 8,
+      left: 4,
+      itemWidth: 18,
+      itemHeight: 2,
+      itemGap: 16,
+      textStyle: { color: tokens.text3, fontSize: 12, fontFamily: tokens.fontUi },
+      inactiveColor: tokens.text3,
+      data: legendNames,
+      selectedMode: false,
+    },
+    tooltip: {
+      ...tooltip(tokens),
+      trigger: 'axis',
+      axisPointer: { type: 'cross', lineStyle: { color: CROSS_LINE, width: 1, type: 'solid' }, crossStyle: { color: CROSS_LINE, width: 1, type: 'solid' } },
+      formatter: (params: unknown) => {
+        const arr = params as Array<{ dataIndex: number }>
+        if (!arr?.length) return ''
+        const idx = arr[0].dataIndex
+        let html = `<b>${esc(months[idx] ?? '')} 月末</b>`
+        for (const s of series) {
+          const nav = s.nav[idx]
+          const dd = s.dd[idx]
+          const navTxt = nav === null || nav === undefined ? '—' : Number(nav).toFixed(3)
+          const ddTxt = dd === null || dd === undefined ? '—' : `${(Number(dd) * 100).toFixed(1)}%`
+          html += `<br><span style="color:${tokens.text2}">${esc(s.label)}</span> ${navTxt} <span style="color:${tokens.text2}">（${ddTxt}）</span>`
+        }
+        return html
+      },
+    },
+    axisPointer: { link: [{ xAxisIndex: 'all' }] },
+    xAxis: [
+      categoryAxis(tokens, months, {
+        gridIndex: 0,
+        axisLabel: { show: false },
+        axisPointer: { show: true, label: { show: false } },
+      }),
+      categoryAxis(tokens, months, {
+        gridIndex: 1,
+        axisLabel: {
+          color: tokens.text3,
+          fontSize: 11,
+          fontFamily: tokens.fontNum,
+          hideOverlap: true,
+          interval: (idx: number, value: string) =>
+            idx === 0 ||
+            idx === months.length - 1 ||
+            (value.endsWith('-01') && Number(value.slice(0, 4)) % 2 === 0),
+          formatter: (v: string) => v.slice(0, 4),
+        },
+        axisPointer: { show: true, label: { show: false } },
+      }),
+    ],
+    yAxis: [
+      valueAxis(tokens, {
+        gridIndex: 0,
+        scale: true,
+        axisLabel: { color: tokens.text3, fontSize: 11, fontFamily: tokens.fontNum, formatter: (v: number) => compactNum(v) },
+      }),
+      valueAxis(tokens, {
+        gridIndex: 1,
+        max: 0,
+        min: (v: { min: number }) => (v.min < 0 ? v.min * 1.08 : -0.05),
+        axisLabel: { color: tokens.text3, fontSize: 11, fontFamily: tokens.fontNum, formatter: (v: number) => `${Math.round(v * 100)}%` },
+      }),
+    ],
+    series: [...navSeries, ...ddSeries],
   }
 }
 

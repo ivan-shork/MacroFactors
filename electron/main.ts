@@ -3,12 +3,26 @@ import fs from 'fs'
 import path from 'path'
 import { registerIpc } from './ipc'
 import { startForwardScheduler, stopForwardScheduler } from './forward-scheduler'
+import { canonicalDataDir } from '../shared/app-paths'
+
+// 统一数据目录（开发态 / 打包安装态同一路径）：%APPDATA%\\MacroFactors（或平台等价路径）
+// 必须在 app ready 之前设置 userData，保证 Electron 缓存/日志与权威数据库同目录，避免与旧版 userData 分叉。
+try {
+  const dataDir = canonicalDataDir()
+  fs.mkdirSync(dataDir, { recursive: true })
+  app.setPath('userData', dataDir)
+} catch (e) {
+  console.error(`[app-paths] 设置统一数据目录失败：${e instanceof Error ? e.message : String(e)}`)
+}
 
 // Windows 上部分显卡驱动/第三方注入 DLL 与 Chromium GPU 进程不兼容（黑屏、exit_code=-1073741515）。
 // 与 TradeTraining 相同的保守处理：禁用硬件加速与 GPU 沙箱；渲染进程保持 contextIsolation，开启 sandbox。
 app.commandLine.appendSwitch('disable-gpu')
 app.commandLine.appendSwitch('disable-gpu-compositing')
 app.commandLine.appendSwitch('disable-gpu-sandbox')
+// 避免窗口被遮挡/失焦时 Chromium 停止合帧（否则无头/远程会话下 CDP 截图会一直等待帧）
+app.commandLine.appendSwitch('disable-backgrounding-occluded-windows')
+app.commandLine.appendSwitch('disable-renderer-backgrounding')
 app.disableHardwareAcceleration()
 
 let mainWindow: BrowserWindow | null = null
@@ -102,8 +116,38 @@ function createWindow(): void {
           }
           if (process.env.DIAG_SHOT) {
             try {
-              const img = await mainWindow.webContents.capturePage()
-              const png = img.toPNG()
+              const withTimeout = <T,>(p: Promise<T>, ms: number): Promise<T | null> =>
+                Promise.race([p, new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))])
+              // 无桌面/远程会话下 capturePage 可能返回空图或一直不返回：直接用 CDP Page.captureScreenshot（带超时）
+              let png: Buffer = Buffer.alloc(0)
+              let attached = false
+              try {
+                mainWindow.webContents.debugger.attach('1.3')
+                attached = true
+                await withTimeout(mainWindow.webContents.debugger.sendCommand('Page.enable'), 3000)
+                const res = (await withTimeout(
+                  mainWindow.webContents.debugger.sendCommand('Page.captureScreenshot', { format: 'png', fromSurface: true }) as Promise<{
+                    data?: string
+                  }>,
+                  15000,
+                )) as { data?: string } | null
+                if (res?.data) png = Buffer.from(res.data, 'base64')
+                else console.error('[diag] CDP screenshot returned no data (timeout or empty)')
+              } catch (e) {
+                console.error(`[diag] CDP screenshot failed: ${e}`)
+              } finally {
+                if (attached) {
+                  try {
+                    mainWindow.webContents.debugger.detach()
+                  } catch {
+                    /* ignore */
+                  }
+                }
+              }
+              if (!png || png.length === 0) {
+                const img = await withTimeout(mainWindow.webContents.capturePage(), 3000)
+                if (img) png = img.toPNG()
+              }
               fs.writeFileSync(process.env.DIAG_SHOT as string, png)
               console.error(`[diag] screenshot saved: ${process.env.DIAG_SHOT} (${png.length} bytes)`)
             } catch (e) {
@@ -118,7 +162,8 @@ function createWindow(): void {
         } catch (e) {
           console.error(`[diag] capture failed: ${e}`)
         } finally {
-          if (process.env.DIAG_EXIT === '1') app.quit()
+          // 诊断模式直接退出：避免窗口/渲染进程异常时 quit 一直等待
+          if (process.env.DIAG_EXIT === '1') app.exit(0)
         }
       }, 3000)
     })

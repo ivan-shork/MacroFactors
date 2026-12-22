@@ -24,6 +24,7 @@ import { ReleaseResolver, backfillRuleReleaseDates, upsertRelease, type ReleaseE
 import { RateLimitError, TushareClient } from './tushare'
 import { tushareSources } from './tushare-sources'
 import { compactDateTime, fmtDateTimeLocal, normDateCompact, redact } from './util'
+import { resolveCliDbPath } from './db-location'
 import { runSmokeChecks, validateSource, type ValidationResult } from './validate'
 import type { SourceContext, SourceDef, SourceRunResult, SyncOptions } from './types'
 
@@ -87,7 +88,7 @@ export function parseArgs(argv: string[]): SyncCliOptions {
     else if (a.startsWith('--db=')) opts.dbPath = a.slice(5).trim()
     else opts.help = true
   }
-  if (!opts.dbPath) opts.dbPath = (process.env.MACRO_DB_PATH ?? '').trim() || path.join(PROJECT_ROOT, 'data', 'macro.db')
+  if (!opts.dbPath) opts.dbPath = resolveCliDbPath(PROJECT_ROOT)
   else opts.dbPath = path.resolve(opts.dbPath)
   if (!Number.isFinite(opts.limitDays) || opts.limitDays < 0) opts.limitDays = 60
   if (!Number.isFinite(opts.minIntervalMs) || opts.minIntervalMs < 0) opts.minIntervalMs = 220
@@ -107,7 +108,7 @@ function printHelp(log: (msg: string) => void): void {
   --skip=a,b,c          跳过指定数据源
   --limit-days=N        涨跌停统计（limit_stats）拉取最近 N 个交易日，默认 60；0 表示跳过
   --min-interval=MS     Tushare 请求最小间隔（毫秒），默认 220
-  --db=PATH             指定 SQLite 路径（默认 <项目>/data/macro.db，也可用环境变量 MACRO_DB_PATH）
+  --db=PATH             指定 SQLite 路径（默认权威路径 <appData>/MacroFactors/macro.db；也可用环境变量 MACRO_DB_PATH）
   --help                显示帮助
 
 数据源（按执行顺序）:
@@ -714,7 +715,7 @@ export function runImportReleaseCalendar(file: string, dbPath: string): ImportCa
 
 async function main(): Promise<void> {
   const argv = process.argv.slice(2)
-  const defaultDb = (process.env.MACRO_DB_PATH ?? '').trim() || path.join(PROJECT_ROOT, 'data', 'macro.db')
+  const defaultDb = resolveCliDbPath(PROJECT_ROOT)
   if (argv[0] === 'import-calendar') {
     let file = ''
     let dbPath = ''

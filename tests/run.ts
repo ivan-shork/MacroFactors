@@ -14,3 +14,10 @@ import './lock.test'
 import './panel-logic.test'
 import './panel-data.test'
 import './sync-progress.test'
+
+import './db-location.test'
+
+import './factor-meta.test'
+import './backtest-page.test'
+import './clock-page.test'
+import './packaging.test'

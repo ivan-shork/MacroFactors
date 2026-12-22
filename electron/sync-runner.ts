@@ -49,17 +49,35 @@ export function startSync(db: Database.Database, dbPath: string): StartSyncResul
     /* 读锁异常时交给子进程的锁检查判定 */
   }
 
-  const root = app.getAppPath()
-  const scriptPath = path.join(root, 'dist-scripts', 'scripts', 'sync.js')
+  // 开发态：<项目根>/dist-scripts/scripts/sync.js；打包安装态：<resources>/sync/scripts/sync.js（extraResources，asar 外）
+  const packaged = app.isPackaged
+  // 同步资源根：打包态 <resources>/sync（dist-scripts 与 scripts/python/free_sources.py、requirements.txt 同目录）；
+  // 开发态为项目根（scripts/python/free_sources.py 所在）。显式传给子进程，避免打包态按 __dirname 上两级误解析到 resources/（H-1）
+  const syncRoot = packaged ? path.join(process.resourcesPath, 'sync') : app.getAppPath()
+  const scriptPath = path.join(syncRoot, 'scripts', 'sync.js')
   if (!fs.existsSync(scriptPath)) {
-    return { started: false, message: '同步脚本尚未构建：请先运行 npm run build:scripts（npm run dev 会自动构建）' }
+    return {
+      started: false,
+      message: packaged
+        ? `安装包缺少同步脚本：${scriptPath}（请重新安装完整安装包）`
+        : '同步脚本尚未构建：请先运行 npm run build:scripts（npm run dev 会自动构建）',
+    }
   }
+  const dataDir = path.dirname(dbPath)
 
   let child: ChildProcess
   try {
     child = spawn(process.execPath, [scriptPath], {
-      cwd: root,
-      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', MACRO_DB_PATH: dbPath },
+      cwd: syncRoot,
+      // MACRO_DB_PATH 指向权威库；MACRO_DATA_DIR 供 raw_archive 等派生文件使用（与库同目录）；
+      // MACRO_SYNC_ROOT 显式指定同步资源根（scripts/python/free_sources.py 与 requirements.txt 所在目录）
+      env: {
+        ...process.env,
+        ELECTRON_RUN_AS_NODE: '1',
+        MACRO_DB_PATH: dbPath,
+        MACRO_DATA_DIR: dataDir,
+        MACRO_SYNC_ROOT: syncRoot,
+      },
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
     })

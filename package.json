@@ -2,7 +2,7 @@
   "name": "macro-factors",
   "version": "0.1.0",
   "private": true,
-  "description": "A股宏观多因子分析系统 — 阶段一数据层 + 阶段二计算层/回测（factor-spec-v1）",
+  "description": "A股宏观多因子分析系统 — 数据层 + 计算层/回测（factor-spec-v1/v2）+ 三态面板 + 向前纸面跟踪",
   "main": "dist-electron/electron/main.js",
   "scripts": {
     "dev": "npm run build:electron && npm run build:scripts && concurrently -k \"vite\" \"wait-on tcp:5173 && cross-env VITE_DEV=1 electron .\"",
@@ -25,7 +25,9 @@
     "bootstrap": "npm run phase2 -- bootstrap --write",
     "test:phase2": "npm run build:phase2 && cross-env ELECTRON_RUN_AS_NODE=1 electron dist-phase2/phase2/tests/run.js",
     "v2:battery": "npm run phase2 -- backtest --sample=in --v2",
-    "forward-track": "npm run phase2 -- forward-track"
+    "forward-track": "npm run phase2 -- forward-track",
+    "pack": "npm run build && npm run build:scripts && electron-builder --dir --win",
+    "dist": "npm run build && npm run build:scripts && electron-builder --win nsis"
   },
   "dependencies": {
     "@fontsource/geist-mono": "5.3.1",
@@ -48,5 +50,6 @@
     "typescript": "^5.3.3",
     "vite": "^5.0.12",
     "wait-on": "^7.2.0"
-  }
+  },
+  "author": "avens"
 }
