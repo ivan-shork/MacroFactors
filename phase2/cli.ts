@@ -23,6 +23,8 @@ import { activateForwardTrack, appendForwardTracking, evaluateForwardTrack, forw
 import { refreshPanelState } from './panel-state'
 import { resolveCliDbPath } from '../scripts/db-location'
 import { applyRawRetention, planRawRetention, renderRetentionPlan, DEFAULT_KEEP_DAYS, DEFAULT_DAILY_BASIC_KEEP_DAYS } from './retention'
+import { ingestMarketStaging } from './market-ingest'
+import { SyncLock } from '../scripts/lock'
 import fs from 'fs'
 
 const PROJECT_ROOT = path.resolve(__dirname, '..', '..')
@@ -51,6 +53,8 @@ function usage(): void {
                                          data/phase2/backtest-report-v2-in-sample[-<ts>].md|json，刷新 panel_state
   fetch-etf                              Tushare fund_daily / fund_adj / fund_basic → raw_fund_*（需要 TUSHARE_TOKEN）
   ingest-afre [--staging=<dir>]          data-staging 的 afre_*.csv → raw_pbc_afre_report / afre_history_monthly / afre_caliber_diff / macro_raw 回填
+  ingest-market [--staging=<dir>]        data-staging 的市场温度备料 CSV（market-factors/ + authoritative-indicators/）→ raw_market_* / raw_index_daily 长历史；
+                                         按 manifest sha256/行数校验，append-only + revision，审计写 market_import_log
   bootstrap [--ts=510300.SH] [--runs=1000] [--write]  只读重算主回测段 main5 样本内，做 3 个月块 bootstrap（1,000 次、90% CI）；
                                          --write 写入 data/phase2/backtest-bootstrap.{json,md} 并补进正式报告统计段（不改库）
   forward-track status                  查看 v2 向前跟踪 campaign 状态与 panel_state（--status 同义）
@@ -247,6 +251,26 @@ function main(): void {
       console.log(`  macro_raw 回填：新增 ${r.macro.inserted}，未变 ${r.macro.unchanged}，修订 ${r.macro.revised}，跳空 ${r.macro.skippedNull}，无规则 ${r.macro.skippedNoRule}，无发布日 ${r.macro.skippedNoDate}；另给现有社融序列补口径标记 ${r.caliberTagged} 行`)
       for (const w of r.warnings) console.log(`  ⚠ ${w}`)
     } finally {
+      db.close()
+    }
+    return
+  }
+
+  if (cmd === 'ingest-market') {
+    const stagingRoot = argValue(argv, 'staging') ?? path.join(PROJECT_ROOT, 'data-staging')
+    const db = openDb(dbPath)
+    const lock = SyncLock.acquire(db, `ingest-market-${compactDateTime(now)}`, now)
+    try {
+      const res = ingestMarketStaging(db, stagingRoot, now)
+      console.log(`市场温度备料入库完成（${stagingRoot}，${res.importedAt}）`)
+      for (const f of res.files) {
+        console.log(
+          `  ${f.table.padEnd(32)} ${String(f.rows).padStart(6)} 行（新增 ${f.inserted}，未变 ${f.unchanged}，修订 ${f.revised}${f.duplicatesDropped ? `，文件内重复键去重 ${f.duplicatesDropped}` : ''}${f.duplicateKeys ? `，批内重复键 ${f.duplicateKeys}` : ''}）${f.verified ? ' · manifest 校验通过' : ''}  ← ${f.file}`,
+        )
+      }
+      for (const w of res.warnings) console.log(`  ⚠ ${w}`)
+    } finally {
+      lock.release(db)
       db.close()
     }
     return

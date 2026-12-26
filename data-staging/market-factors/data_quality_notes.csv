@@ -1,0 +1,11 @@
+item,detail
+all_a_turnover,"2010-01-04..2026-12-21 SSE 交易日 4120 天全部有构造值；其中 2025-07-31 的 SH_A 在 data/macro.db 缺失，用 Tushare 实时接口 daily_info 取到（com_count 1693, amount 6647.07 亿, float_mv 474211.95 亿），sh_a_source=live_tushare_daily_info_backfill；其余 4119 天来自库内 raw_daily_info。"
+all_a_turnover,口径：全A = 上交所 A 股（SH_A + 2019-07-22 起 SH_STAR）+ 深交所 A 股（SZ_MARKET，含主板/创业板/原中小板），不含 B 股、不含北交所（daily_info 无北交所板块；raw_daily 最近 61 日中北交所成交额约占沪深 A 股的 0.1%–0.7%，2026-12-18 为 99.0 亿 vs 13480.5 亿 = 0.73%）。
+all_a_turnover,SH_A 在 2019-07-22 之前为科创板推出前全部沪市 A 股；2019-07-22 起 SH_A 不含科创板，需加 SH_STAR（已验证 SH_MARKET = SH_A + SH_B + SH_STAR 全部日期成立，2025-07-31 补入后亦成立）。
+all_a_turnover,turnover_float_pct = total_amount_yi / total_float_mv_yi × 100（成交额 ÷ 流通市值）；参考 turnover_total_mv_pct = 成交额 ÷ 总市值 × 100。daily_info 自带 tr 字段口径不一致（见 README §5），不采用。
+raw_daily_info,SZ 子板块（SZ_MAIN/SZ_GEM/SZ_SME）的 total_mv/float_mv/amount 字段在 2010–2020-05 期间错乱（如 SZ_GEM 2019-12-02 total_mv 0.000562）；仅 com_count 加总与 SZ_MARKET 一致。2020-06-01 起子板块字段与 SZ_MARKET 一致。全A构造只用 SZ_MARKET，不受影响。
+raw_daily_info,SH_A 缺 2025-07-31（库内），SH_FUND/SH_FUND_ETF/SH_FUND_LOF 同日同缺（已由实时接口补 SH_A）；SH_FUND_CEF 止于 2022-03-21、SH_FUND_METF 止于 2022-09-02、SH_FUND_REP 止于 2026-10-27、SH_REP 止于 2026-12-17；SZ_A/SZ_B/SZ_BOND/SZ_FUND 等止于 2021-06-18，SZ_SME 止于 2021-04-02（合并进主板）。
+index_daily,000300.SH 的 Tushare index_daily 含 2002-01-04..2004-12-31 共 721 个交易日（close 与 amount 有值，但 open/high/low 为空，为回溯数据）；完整 OHLC 自 2005-01-04 起。000905.SH/000906.SH/000985.CSI 含 2004-12-31 基期一行（close=1000，无成交量/成交额），完整 bar 自 2005-01-04。399006.SZ 含 2010-05-31 基期一行，完整 bar 自 2010-06-01。
+index_daily,库内 raw_index_daily 缺 000001.SH（上证指数）与 000906.SH（中证800）日线；本目录已用 Tushare index_daily 补齐并延长到 2026-12-25（库内大部分到 2026-12-21）。与库内重叠日期逐日一致（000300/000905/000985/399006 共 20027 行 close/vol/amount 0 差异）。
+index_dailybasic,Tushare index_dailybasic 对 000906.SH / 000906.CSI 均返回 0 行；000300/000905/000985/399006/000016/000852 与库内重叠值一致（仅 2026-12-21 个别 pe_ttm 差 1e-4 级）。其数据来源为「Tushare 社区统计计算」，非中证官方口径。无股息率字段；中证官方股息率只能从 csindex xls 取近 20 日。
+index_dailybasic,上证综指 000001.SH 估值 Tushare 可取自 2004-01-02（库内原本没有）；已补入；无官方股息率。000906 中证800 估值为 000300+000905 推导（非观测，标注 derived），对照中证官方近 20 日市盈率1（总股本）平均绝对差见 README §4。

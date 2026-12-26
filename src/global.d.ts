@@ -4,6 +4,7 @@ import type {
   ClockPayload,
   DataStatusPayload,
   FactorsPayload,
+  MarketTempPayload,
   MacroPayload,
   OverviewPayload,
   PanelStatePayload,
@@ -28,6 +29,7 @@ declare global {
       getV2Status: () => Promise<V2StatusPayload>
       getBacktestPage: () => Promise<BacktestViewPayload>
       getClockPage: () => Promise<ClockPayload>
+      getMarketTemp: () => Promise<MarketTempPayload>
       onSyncProgress: (callback: (event: SyncProgressEvent) => void) => () => void
     }
   }

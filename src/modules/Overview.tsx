@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { OverviewPayload, V2CriterionView, V2StatusPayload } from '../../shared/panel-types'
+import type { MarketTempPayload, OverviewPayload, V2CriterionView, V2StatusPayload } from '../../shared/panel-types'
 import {
   ADVICE_DISCLAIMER,
   executableLayerLabel,
@@ -62,15 +62,19 @@ function SimpleGauge({ positionCheng, candidate }: { positionCheng: number; cand
 export default function Overview({
   payload,
   v2,
+  market,
   loading,
   error,
   onRetry,
+  onOpenMarket,
 }: {
   payload: OverviewPayload | null
   v2: V2StatusPayload | null
+  market: MarketTempPayload | null
   loading: boolean
   error: string | null
   onRetry: () => void
+  onOpenMarket: () => void
 }) {
   const tokens = useMemo(() => readChartTokens(), [payload?.generatedAt])
   // 三种形态只读后端 panel_state.position_mode（前端不自行判断、不提供开关；缺省 research）
@@ -439,6 +443,29 @@ export default function Overview({
               whyCard
             )}
           </div>
+        </div>
+      </div>
+
+      {/* 市场温度摘要条（三态均显示；状态描述，非仓位建议） */}
+      <div className="grid">
+        <div className="panel c12 mstrip" role="region" aria-label="市场温度摘要">
+          <span className="ms-label">市场温度</span>
+          {market ? (
+            market.summary.map((item) => (
+              <span className="ms-item" key={item.key}>
+                <i
+                  className={`dot ${item.tone === 'cold' ? 'cold' : item.tone === 'warm' ? 'warm' : ''}`.trim()}
+                  aria-hidden="true"
+                />
+                {item.label} <b>{item.region}</b>
+              </span>
+            ))
+          ) : (
+            <span className="ms-item muted">加载中…</span>
+          )}
+          <button type="button" className="ms-more" onClick={onOpenMarket}>
+            详情 →
+          </button>
         </div>
       </div>
 

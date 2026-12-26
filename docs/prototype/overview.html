@@ -141,7 +141,13 @@ body[data-mode="advice"] .only-score { display: none !important; }
 .ms-btn[aria-pressed="true"] { color: var(--text-1); background: var(--bg-3); }
 
 /* ---------- 结论区（§5.1） ---------- */
-.hero { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); min-height: 300px; }
+.hero { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); min-height: 252px; }
+/* 市场温度摘要条（三态均显示，状态描述与模式无关） */
+.mstrip { display: flex; align-items: center; gap: var(--s-5); padding: 8px var(--s-5); }
+.mstrip .ms-label { font-size: 12px; color: var(--text-2); white-space: nowrap; }
+.mstrip .ms-item { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); white-space: nowrap; }
+.mstrip .ms-item b { font-weight: 500; color: var(--text-1); }
+.mstrip .ms-more { margin-left: auto; font: inherit; font-size: 12px; color: var(--text-1); background: none; border: 0; border-bottom: 1px solid var(--line-3); padding: 0; cursor: pointer; }
 .zone { padding: var(--s-5) var(--s-6); min-width: 0; }
 .zone + .zone { border-left: 1px solid var(--line-1); }
 .hero-main { display: flex; align-items: baseline; gap: var(--s-3); margin-top: var(--s-1); }
@@ -293,6 +299,7 @@ body[data-mode="advice"] .only-score { display: none !important; }
     <button class="tab" role="tab" aria-selected="false" data-tab="percentile">分位</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="backtest">回测</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="clock">时钟</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="market">市场温度</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="data">数据</button>
   </nav>
   <div class="topbar-right">
@@ -490,6 +497,20 @@ body[data-mode="advice"] .only-score { display: none !important; }
       </div>
     </div>
 
+    <!-- 市场温度摘要条（三态均显示；状态描述，非仓位建议） -->
+    <div class="grid">
+      <div class="panel c12 mstrip">
+        <span class="ms-label">市场温度</span>
+        <span class="ms-item"><i class="dot"></i>换手 <b>常温</b></span>
+        <span class="ms-item"><i class="dot cold"></i>破净 <b>偏高</b></span>
+        <span class="ms-item"><i class="dot"></i>PB <b>中性</b></span>
+        <span class="ms-item"><i class="dot warm"></i>利差 <b>资产荒</b></span>
+        <span class="ms-item"><i class="dot"></i>基金 <b>待补</b></span>
+        <span class="ms-item"><i class="dot cold"></i>乖离 <b>创业板超跌</b></span>
+        <button class="ms-more" data-tab="market">详情 →</button>
+      </div>
+    </div>
+
     <div class="grid">
       <!-- 因子贡献（三态相同） -->
       <div class="panel c7">
@@ -645,7 +666,7 @@ body[data-mode="advice"] .only-score { display: none !important; }
   modeBtns.forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.mode); }); });
 
   // 标签切换：其余模块只显示占位
-  var names = { position: '仓位', factors: '因子', percentile: '分位', backtest: '回测', clock: '时钟', data: '数据' };
+  var names = { position: '仓位', factors: '因子', percentile: '分位', backtest: '回测', clock: '时钟', market: '市场温度', data: '数据' };
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
   var overview = document.getElementById('tab-overview');
   var placeholder = document.getElementById('tab-placeholder');
@@ -659,6 +680,8 @@ body[data-mode="advice"] .only-score { display: none !important; }
   }
   tabs.forEach(function (t) { t.addEventListener('click', function () { show(t.dataset.tab); }); });
   document.getElementById('ph-back').addEventListener('click', function () { show('overview'); });
+  var msMore = document.querySelector('.ms-more');
+  if (msMore) msMore.addEventListener('click', function () { show(msMore.dataset.tab); });
 
   // 悬停说明：无动画、无阴影
   var tip = document.getElementById('tip');

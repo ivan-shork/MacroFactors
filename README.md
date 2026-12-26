@@ -181,6 +181,7 @@ MacroFactors/
 | `pbc_afre` | 社融存量/增量（2019 年至今） | 央行官网年度统计表 | 月 | `raw_pbc_afre_stock`、`raw_pbc_afre_flow` | `afre_stock,afre_stock_yoy,afre_flow,afre_rmb_loans_yoy,afre_government_bonds_yoy` |
 | `nbs_industrial_profit` | 规上工业企业利润/营收（累计） | 统计局官网发布文章 | 月 | `raw_nbs_industrial_profit` | `industrial_profit_ytd,industrial_profit_yoy,industrial_revenue_ytd,industrial_revenue_yoy` |
 | `sf_month` | 社融增量/存量期末值（修订值） | Tushare `sf_month` | 月 | `raw_tushare_sf_month`（阶段二新增，299 行 2002-01~2026-11） | —（与年度表、首次发布口径分表存放） |
+| `repurchase` | 回购预案/完成（按公告日逐月汇总） | Tushare `repurchase` | 月 | `raw_repurchase_monthly`（市场温度辅助层新增，228 行 2005-06~2026-12） | —（仅作市场温度「回购预案潮」事件温度计） |
 
 **没有调用无权限接口** `yc_cb`、`limit_list_d`；没有使用任何付费/商业终端数据源。
 
@@ -716,3 +717,45 @@ Copy-Item "$env:APPDATA\MacroFactors\backup\<备份文件>" "$env:APPDATA\MacroF
 - **UI 落地**：因子详情分位列的方向词用语义色（利多/强利多 `--cold-3`、利空/强利空 `--warm-3`、中性 `--text-2`，12px 无背景）；总览「为什么」理由方向词按五档（如 `强利多 / 利多 / 利空`）；总览「因子贡献」新增「方向」列（与原型一致）；历史分位小图副标题使用方向词；`margin_sentiment` 数据局限与「为什么」在单边情形下的提示语改为「越利空」「暂无利空因子 / 暂无利多因子」，不再出现因子冷/热。
 - **边界**：仅显示文案；不改任何计算、分位、闸门、`signal_log` 研究记录口径与 v2 冻结/跟踪账本；新文案为 `强利空/利空/中性/利多/强利多`，不命中无仓位模式禁用词（`建议/仓位/档位/成`）。
 - **测试与截图**：`tests/panel-logic.test.ts` 与 `tests/panel-data.test.ts` 更新为五档方向断言（含边界、无冷/热、禁用词检查、理由方向词、单边提示语）；`npm test` 102 项、`npm run test:phase2` 69 项、`npm run test:python` 24 项全绿；`typecheck`/`build` 通过。截图见 `data/snap/overview-item22.png`、`factors-item22.png`。
+
+
+---
+
+## 14. 市场温度辅助层：第 8 个 tab + 总览摘要条（item 26，2026-12-26）
+
+主人裁决（2026-12-26，item 26）：采纳 A+B 9 项市场面温度计进仪表盘辅助层；不进「因子」tab（六宏观打分因子保持纯净），独立为第 8 个导航 tab「市场温度」，总览首屏加一条紧凑摘要条可点进。设计依据 `docs/design-spec.md` §5.8 与原型 `docs/prototype/market.html`。
+
+- **定位与纪律**：只做状态/区域描述（冷清 / 便宜 / 超跌 / 亢奋 / 资产荒 / 冰点 / 日光 / 回购潮 / 背离 / 常温 / 中性 / 偏高 / 转正）；不映射仓位、不给买卖建议、不进综合分、不进可执行层，页面页眉/横幅/页脚常驻「状态描述 · 非仓位建议」；不触碰 `factor-spec-v1/v2` 冻结参数、`factor_value`、`signal_log`、`backtest_*` 与 `forward_track_*` 账本。三态（research / baseline_reference / advice）下展示完全相同。
+- **9 项分三组**：
+  - 情绪 / 广度：全A换手率（冷清 / 常温 / 亢奋）、破净率（偏高·广度出清 / 常温）；
+  - 估值 / 利差：沪深300 PB（便宜 / 中性 / 偏高）、股息率 ERP（转正 / 中性）、期限 / 信用利差（资产荒 / 中性）；
+  - 位置 / 事件：250日乖离（多指数，超跌 / 超买 / 中性；6 指数 300/全指/创业板/500/上证/800）、全指 vs 300 背离哨兵（背离 / 无明显背离）、新发偏股基金（冰点 / 常温 / 日光）、回购预案潮（回购潮 / 常温）。
+- **口径**：
+  - 滚动分位统一为近 5 年中位秩：日频 1250 个有效交易日、月频 60 个有效月；窗口不足返回空（不伪造早期分位）。
+  - 换手率 = 全A成交额 ÷ 全A流通市值 × 100（沪市 A 股含科创板 + 深市全部 A 股，不含北交所；`raw_daily_info` 逐日构造，2025-07-31 沪市 A 股缺行用备料 `raw_market_turnover` 兜底）；不用 `daily_info.tr`。
+  - BIAS250 =（收盘 / 250 日均线 − 1）× 100；全指−300 哨兵 = 中证全指 BIAS250 − 沪深300 BIAS250；利差为 AAA 中短期票据 1Y − 国债 1Y（信用）与国债 10Y − 1Y（期限）；股息率 ERP = 沪深300 股息率重建（权重加权）− 10Y 国债；新发基金为 Tushare 股票型+混合型月发行份额（东财近 3 年精分与一日售罄仅作事件注记）；回购预案为 Tushare `repurchase` 公告日归月、`proc=预案` 金额合计（无记录月按 0，当月未完整会标注）。
+- **界面**：9 卡三组（每行 3 张 4 列卡），卡头名称 + 区域标签（冷色 / 琥珀 / 中性 / 待补），当前值 + 单位 + 分位（或期限双值），状态语义，episode 对照，horizon caveat；回购预案潮卡额外含披露性注记（底部月重要股东仍可能净减持，本卡不以净增持为信号），并标明「预案≠实施」。点击卡片展开历史图（同一时间仅展开一张）：分位型画滚动 5 年分位 0–100 + 色带，区域型画原始走势 + 阈值色带；悬停同给原始值与滚动分位；日频 3/5/10 年切换、月频全历史月轴；图上标 episode 竖线与当前点；脚注写口径与 episode 列表。总览摘要条 6 个状态点（换手 / 破净 / PB / 利差 / 基金 / 乖离）三态均显示 +「详情 →」。
+- **数据入库**：`npm run phase2 -- ingest-market [--staging=<dir>]` 读 `data-staging/market-factors/` 与 `data-staging/authoritative-indicators/`（只读，按 manifest.json sha256 与行数校验；**按业务键批内去重**，同键保留文件靠后一行并在告警与 `market_import_log.notes` 计数，重跑幂等 0 新增 0 修订；与 sync/prune 一致纳入 `SyncLock`，锁占用时拒绝执行），写入：
+  - `raw_market_turnover` 4120（2010-01-04 ~ 2026-12-21）、`raw_market_below_net_asset` 5323（2005-01-05 ~ 2026-12-25）、`raw_market_dividend_erp_monthly` 203（2010-01 ~ 2026-11）、`raw_market_new_fund_monthly` 315（1998-03 ~ 2026-12）、`raw_market_new_fund_em_monthly` 48（2023-01 ~ 2026-12）、`raw_market_new_fund_em_top` 40、`raw_repurchase_monthly` 228（2005-06 ~ 2026-12，Tushare `npm run sync -- --only=repurchase` 逐月抓取 67360 条公告汇总）；
+  - `raw_index_daily` 长历史补齐（+14860 行至 40237 行，覆盖上证/300/500/800/全指/创业板 2010 前后长历史）、`raw_index_dailybasic` 26208、`raw_bond_china_yield` 14456；
+  - 审计写 `market_import_log`（7 条，含 sha256 与 manifest 校验），全部 append-only + revision，不覆盖既有 raw 历史。
+- **代码**：`shared/market-temp-logic.ts`（纯计算）、`electron/market-temp-data.ts`（只读聚合 9 卡 + 摘要）、`shared/panel-types.ts`（`MarketTempPayload` 等）、`electron/ipc.ts`/`preload.ts`（`macro:getMarketTemp`）、`src/modules/Market.tsx`、`src/charts/chartTheme.ts`（`marketTempChartOption`）、`src/modules/Overview.tsx`（摘要条）、`src/App.tsx`（第 8 tab）、`phase2/market-ingest.ts`、`scripts/repurchase.ts`、`scripts/tushare-sources.ts`。
+- **测试与截图**：新增 `tests/market-temp.test.ts`（6 项，含非图内指数不触发区域标签、市场页/摘要条禁用词与三态共用渲染断言）、`phase2/tests/repurchase.test.ts`（2 项）、`phase2/tests/market-ingest.test.ts`（3 项：批内去重、重跑两次幂等、同步锁拒绝）；`npm run typecheck`/`build` 通过；`npm test` 113 项、`npm run test:phase2` 74 项、`npm run test:python` 24 项全绿（基线 102 + 69 + 24 无回退）。真实库渲染自检截图 `data/snap/market-page.png`、`market-overview.png`、`market-drawer.png`、`market-drawer-turnover-5y.png` / `-3y.png` / `-10y.png`，文本 `data/app-market-page.txt`、`app-market-overview.txt`、`app-market-drawer.txt`。
+- **已知局限**：股息率 ERP 2010–2018 权重覆盖约 84–91%（低置信期）；新发基金 Tushare 宽口径（含偏债混合）且 2026-11 起 issue_amount 上游未回填；回购预案事件级稀疏、预案≠实施；新奇发基金与回购为月频（当月未完整会标注）；全部仅作状态描述，不构成投资建议；是否升级 v3 由主人裁决。
+
+
+---
+
+## 15. 市场温度综合评分 + 值博率（item 31，2026-12-26）
+
+主人采纳 W_salience（research-market-composite-score.md §1–§7）进市场温度面板；设计依据 `docs/design-spec.md` §5.8 与原型 `docs/prototype/market.html`（评分主角区 / 值博率卡 / 权重与门控可视化 / 分项贡献 / episode 擅长说明）。只读派生：**不产仓位、不进宏观综合分 S、不碰 v1/v2 冻结/回测/跟踪账本**；三态无差异。
+
+- **计算口径（冻结自研究 §1）**：9 项 → 0–100（冷=高分）。分位型 = 滚动 5 年 60 个月末观测中位秩分位（换手/300PB/新发为 100−分位）；全指 250 日乖离（post-launch 2011-08-02 起算，MA250 含当日）score = clamp(50 − 1.5×BIAS, 0, 100)；哨兵 = 全指 BIAS250 − 300 BIAS250 同式，仅 div≤−5pp 门控激活；信用利差门控仅 spread≥1.0pp（危机区）激活；回购预案潮连续 0 权（仅佐证）。
+- **W_salience 权重**：破净率 2.0 / 全指250日乖离 2.0 / 换手率 1.0 / 300PB 1.0 / 哨兵 1.0×门控（当前 OFF，−3.93）/ 股息率ERP 0.5（**饱和**标注）/ 信用利差 0.25×门控（当前 OFF，0.315 资产荒）/ 新发偏股基金 0.25（**降权**+滞后 1 月，当前用 2026-10）/ 回购 0（**0权**）。门控 OFF / 0权 **不计入加权分母**，有效项权重重归一（当前 6 项、权合 6.75）。
+- **当前复现（权威库 2026-11-30 月末）**：综合分 **69.2**（W_equal 69.8）→「**偏冷 · 机会区域**」；分项：破净 94.2×2、全指乖离 71.4×2、换手 14.2×1、300PB 54.2×1、股息ERP 85.8×0.5（饱和）、新发 99.2×0.25（2026-10 降权）；哨兵 55.9 / 利差 12.5 门控 OFF 不计入。语义含 caveat（偏冷部分由饱和/失真项抬升；换手偏旺、利差/哨兵门控 OFF 为修复期/资产荒 regime；非绝对深度底）。
+- **值博率（历史条件，非预测非承诺）**：当前分带 [60,70)；仅样本内 ≤2023-12-29 的月份 + 510300 全收益（close×adj，含股息）前向 6m/12m（126/244 交易日）：6m N=23、P(正) 0.609、95%CI [0.435,0.826]、赔率 **2.94:1**、95%CI [1.42,7.17]；12m N=22、P(正) 0.682、95%CI [0.500,0.864]、赔率 **2.47:1**、95%CI [1.39,4.70]。bootstrap 1000 次、种子 20261226（TS 端 PyRandom 兼容 CPython MT19937/init_by_array/randrange，CI 与研究 composite.py 逐位一致）。N≥20 门槛（ok）；常驻声明「历史条件赔率 · 非预测非承诺。样本 N 22–23、CI 宽，仅作区域参考，不构成买卖依据。」
+- **episode 对照**：2018-10 84.4 最冷（擅长深度底）、2015-06 8.8 最暖（擅长泡沫顶）、2021-02 41.7 顶误判（不擅长：结构市破净高误导）、2024-09 43.7 政策底漏（不擅长：乖离不深）；分离度 47.4（底均 72.7 / 顶均 25.2，n 底 5 / 顶 2；2007/2008 因 5y 未满窗不可评分）。与宏观综合分独立（corr 0.219，n95）、与 MA200 中度（0.517）。
+- **代码**：`shared/market-temp-composite.ts`（纯函数：月历月末/月末取值/BIAS/滚动分位/门控/权重/值博率/bootstrap/episode）、`electron/market-temp-data.ts`（只读聚合 DB 输入 + `composite` 字段）、`shared/panel-types.ts`（`MarketTempComposite*` 类型）、`src/modules/Market.tsx`（评分主角区 / 值博率卡+CI 条+非承诺声明 / 分项贡献条 / episode 对照 / 每卡权重与门控徽章+激活条件+OFF 灰显）、`src/styles/app.css`。
+- **测试与截图**：新增 `tests/market-composite.test.ts`（5 项：变换/滚动分位/BIAS、MT19937 复现、门控 OFF 不计入分母 4.75→5.0、真实库复现 69.2/2.94/2.47/CI/episode/分离度、文案禁用词与固定声明/权重标注）；`npm test` 113、`npm run test:phase2` 74、`npm run test:python` 24 全绿；`npm run typecheck`/`build` 通过。真实库渲染自检截图 `data/snap/market-composite-page.png`（并在 `market-page.png` 更新）、`data/snap/market-overview-score.png`；文本 `data/app-market-composite.txt`。
+- **口径注记（2026-12-26 提交轮前置）**：综合分头部与分项贡献面板各一行「评分口径：月末决策日 · 60个月末分位 · 按月跳档」（12px `--text-2`）；9 卡值旁标粒度「日频 · 5年分位」（6 张）/「月频 · 全历史」（3 张）；情绪/广度组头加方向注记「换手越低越冷；破净率越高越冷」。研究文档 §2.2/§2.4 的绝对值示例同步注明取数日（2026-11-30：破净 11.27% / 全指乖离 −14.3%，以最新月末权威库读数为准）。
+- **已知局限**：偏冷是相对近 5 年分位、非绝对深度底（高显著项绝对读数不极端；股息ERP/新发饱和/失真项抬升）；2021-02 与 2024-09 为不擅长场景；值博率 N 22–23、CI 宽、历史条件非承诺；2024+ 仅描述未参与选权/样本内标定；regime 依赖非永久失效（门控非删除）；当前仅辅助温度层，v3 默认否。

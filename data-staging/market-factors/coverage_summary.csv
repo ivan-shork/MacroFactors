@@ -1,0 +1,63 @@
+dataset,series,first,last,rows,expected_cal_days,missing_days,note
+raw_daily_info,SH_A,2010-01-04,2026-12-21,4119,4120,1,
+raw_daily_info,SH_B,2010-01-04,2026-12-21,4120,4120,0,
+raw_daily_info,SH_FUND,2010-01-04,2026-12-21,4119,4120,1,
+raw_daily_info,SH_FUND_CEF,2010-01-04,2022-03-21,2966,2967,1,
+raw_daily_info,SH_FUND_ETF,2010-01-04,2026-12-21,4119,4120,1,
+raw_daily_info,SH_FUND_LOF,2010-01-04,2026-12-21,4119,4120,1,
+raw_daily_info,SH_FUND_METF,2010-01-04,2022-09-02,3080,3080,0,
+raw_daily_info,SH_FUND_REITs,2022-03-04,2026-12-21,1154,1165,11,
+raw_daily_info,SH_FUND_REP,2010-01-04,2026-10-27,2974,4081,1107,
+raw_daily_info,SH_MARKET,2019-01-02,2026-12-21,1933,1933,0,
+raw_daily_info,SH_REP,2019-01-02,2026-12-17,1823,1931,108,
+raw_daily_info,SH_STAR,2019-07-22,2026-12-21,1800,1800,0,
+raw_daily_info,SZ_A,2010-01-04,2021-06-18,2784,2784,0,
+raw_daily_info,SZ_B,2010-01-04,2021-06-18,2784,2784,0,
+raw_daily_info,SZ_BOND,2010-01-04,2021-06-18,2784,2784,0,
+raw_daily_info,SZ_BOND_ABS,2018-01-02,2021-06-18,840,840,0,
+raw_daily_info,SZ_BOND_CB,2010-01-04,2017-12-29,1944,1944,0,
+raw_daily_info,SZ_BOND_CN,2018-01-02,2021-06-18,840,840,0,
+raw_daily_info,SZ_BOND_COR,2010-01-04,2017-12-29,1944,1944,0,
+raw_daily_info,SZ_BOND_ENT,2010-01-04,2017-12-29,1944,1944,0,
+raw_daily_info,SZ_BOND_GOV,2010-01-04,2017-12-29,1944,1944,0,
+raw_daily_info,SZ_BOND_REP,2010-01-04,2021-06-18,2784,2784,0,
+raw_daily_info,SZ_FUND,2010-01-04,2021-06-18,2784,2784,0,
+raw_daily_info,SZ_FUND_CEF,2010-01-04,2021-06-18,2784,2784,0,
+raw_daily_info,SZ_FUND_ETF,2010-01-04,2021-06-18,2784,2784,0,
+raw_daily_info,SZ_FUND_LOF,2010-01-04,2021-06-18,2784,2784,0,
+raw_daily_info,SZ_FUND_SF,2010-01-04,2020-12-31,2674,2674,0,
+raw_daily_info,SZ_GEM,2010-01-04,2026-12-21,4120,4120,0,
+raw_daily_info,SZ_GEM_A,2020-08-24,2021-06-18,198,198,0,
+raw_daily_info,SZ_MAIN,2010-01-04,2026-12-21,4120,4120,0,
+raw_daily_info,SZ_MARKET,2010-01-04,2026-12-21,4120,4120,0,
+raw_daily_info,SZ_OPTION,2019-12-23,2021-06-18,359,360,1,
+raw_daily_info,SZ_SME,2010-01-04,2021-04-02,2734,2734,0,
+raw_daily_info,SZ_WR,2010-01-04,2010-02-12,30,30,0,
+index_daily_tushare_supplement,000001.SH,1990-12-19,2026-12-25,8793,5339,0,latest 2026-12-25; DB has: absent
+index_daily_tushare_supplement,000300.SH,2002-01-04,2026-12-25,6060,5339,0,latest 2026-12-25; DB has: 5335 rows 2005-01-04..2026-12-21
+raw_index_daily_db,000300.SH,2005-01-04,2026-12-21,5335,5335,0,
+index_daily_tushare_supplement,000905.SH,2004-12-31,2026-12-25,5340,5339,0,latest 2026-12-25; DB has: 5335 rows 2005-01-04..2026-12-21
+raw_index_daily_db,000905.SH,2005-01-04,2026-12-21,5335,5335,0,
+index_daily_tushare_supplement,000906.SH,2004-12-31,2026-12-25,5340,5339,0,latest 2026-12-25; DB has: absent
+index_daily_tushare_supplement,000985.CSI,2004-12-31,2026-12-25,5340,5339,0,latest 2026-12-25; DB has: 5335 rows 2005-01-04..2026-12-21
+raw_index_daily_db,000985.CSI,2005-01-04,2026-12-21,5335,5335,0,
+index_daily_tushare_supplement,399006.SZ,2010-05-31,2026-12-25,4026,4026,0,latest 2026-12-25; DB has: 4022 rows 2010-05-31..2026-12-21
+raw_index_daily_db,399006.SZ,2010-05-31,2026-12-21,4022,4022,0,
+index_dailybasic_tushare_supplement,000001.SH,2004-01-02,2026-12-25,5582,5339,0,DB has: absent
+index_dailybasic_tushare_supplement,000016.SH,2004-01-02,2026-12-25,5582,5339,0,DB has: 5335 rows 2005-01-04..2026-12-21
+raw_index_dailybasic_db,000016.SH,2005-01-04,2026-12-21,5335,5335,0,no dividend yield field
+index_dailybasic_tushare_supplement,000300.SH,2005-04-08,2026-12-25,5278,5278,0,DB has: 5274 rows 2005-04-08..2026-12-21
+raw_index_dailybasic_db,000300.SH,2005-04-08,2026-12-21,5274,5274,0,no dividend yield field
+index_dailybasic_tushare_supplement,000852.SH,2014-10-17,2026-12-25,2966,2966,0,DB has: 2962 rows 2014-10-17..2026-12-21
+raw_index_dailybasic_db,000852.SH,2014-10-17,2026-12-21,2962,2962,0,no dividend yield field
+index_dailybasic_tushare_supplement,000905.SH,2007-01-15,2026-12-25,4849,4849,0,DB has: 4845 rows 2007-01-15..2026-12-21
+raw_index_dailybasic_db,000905.SH,2007-01-15,2026-12-21,4845,4845,0,no dividend yield field
+index_dailybasic_tushare_supplement,000985.CSI,2011-08-02,2026-12-25,3741,3741,0,DB has: 3737 rows 2011-08-02..2026-12-21
+raw_index_dailybasic_db,000985.CSI,2011-08-02,2026-12-21,3737,3737,0,no dividend yield field
+index_dailybasic_tushare_supplement,399006.SZ,2010-06-01,2026-12-25,4025,4025,0,DB has: 4021 rows 2010-06-01..2026-12-21
+raw_index_dailybasic_db,399006.SZ,2010-06-01,2026-12-21,4021,4021,0,no dividend yield field
+index_dailybasic_tushare_supplement,399001.SZ,2004-01-02,2026-12-25,5582,5339,0,DB has: absent
+index_dailybasic_tushare_supplement,000688.SH,2020-07-23,2026-12-25,1560,1560,0,DB has: absent
+index_dailybasic_tushare_supplement,399673.SZ,2014-06-18,2026-12-25,3047,3047,0,DB has: absent
+all_a_turnover_constructed,SH_A+SH_STAR+SZ_MARKET,2010-01-04,2026-12-21,4120,4120,0,2025-07-31 SH_A from live Tushare daily_info backfill; excludes BJ
+index_valuation_csi800,000906.SH,,,0,,,index_dailybasic returns 0 rows for 000906.SH / 000906.CSI; use derived_from_000300_000905 or official csindex latest 20 days

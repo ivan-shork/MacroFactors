@@ -2130,3 +2130,464 @@ button {
     height: 300px;
   }
 }
+
+/* ============================================================
+   item 26：市场温度辅助层（第 8 个 tab + 总览摘要条，§5.8）
+   ============================================================ */
+.mstrip {
+  display: flex;
+  align-items: center;
+  gap: var(--s-5);
+  padding: 8px var(--s-5);
+  flex-wrap: wrap;
+}
+.mstrip .ms-label {
+  font-size: 12px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.mstrip .ms-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.mstrip .ms-item b {
+  font-weight: 500;
+  color: var(--text-1);
+}
+.mstrip .ms-more {
+  margin-left: auto;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text-1);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line-3);
+  padding: 0;
+  cursor: pointer;
+}
+.mstrip .ms-more:hover {
+  color: #fff;
+}
+.mt-group {
+  margin-bottom: var(--s-5);
+}
+.mt-group-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+  margin-bottom: var(--s-3);
+}
+.mt-group-head h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.mt-group-head span {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.mt-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--s-4);
+}
+.mt-card {
+  grid-column: span 4;
+  padding: var(--s-4) var(--s-5);
+  min-width: 0;
+  cursor: pointer;
+  transition: border-color 120ms var(--ease);
+}
+.mt-card:hover {
+  border-color: var(--line-2);
+}
+.mt-card[aria-expanded='true'] {
+  border-color: var(--line-3);
+}
+.mt-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+.mt-card-head h3 {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.mt-region {
+  font-size: 11px;
+  line-height: 1.5;
+  border-radius: var(--r-tag);
+  padding: 1px 6px;
+  white-space: nowrap;
+}
+.mt-region.cold {
+  color: var(--cold-3);
+  background: var(--cold-1);
+}
+.mt-region.warm {
+  color: var(--warm-3);
+  background: var(--warm-1);
+}
+.mt-region.neutral {
+  color: var(--text-2);
+  background: rgba(255, 255, 255, 0.05);
+}
+.mt-region.pending {
+  color: var(--text-3);
+  background: rgba(255, 255, 255, 0.04);
+}
+.mt-card-val {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+}
+.mt-card-val .mt-v {
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--text-1);
+}
+.mt-card-val .mt-u {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.mt-card-val .mt-p {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.mt-card-val .mt-period {
+  font-size: 11px;
+  color: var(--text-3);
+  margin-left: auto;
+}
+.mt-sem {
+  margin-top: var(--s-2);
+  font-size: 12px;
+  color: var(--text-1);
+}
+.mt-ep {
+  margin-top: var(--s-2);
+  font-size: 11px;
+  color: var(--text-3);
+  line-height: 1.5;
+}
+.mt-event {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-3);
+  line-height: 1.5;
+}
+.mt-caveat {
+  margin-top: var(--s-2);
+  padding-top: var(--s-2);
+  border-top: 1px solid var(--line-1);
+  font-size: 11px;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+.mt-disclosure {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-3);
+  line-height: 1.5;
+}
+.mt-more {
+  margin-top: var(--s-2);
+  font-size: 11px;
+  color: var(--text-3);
+}
+.mt-drawer {
+  margin-top: var(--s-4);
+  border-color: var(--line-2);
+  padding: var(--s-4) var(--s-5);
+}
+.mt-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-bottom: var(--s-2);
+}
+.mt-drawer-head h3 {
+  font-size: 13px;
+  font-weight: 600;
+}
+.mt-range.segmented button {
+  height: 22px;
+  padding: 0 10px;
+  font-size: 11px;
+}
+.mt-chart-wrap {
+  margin-top: var(--s-2);
+}
+.mt-chart {
+  height: 300px;
+}
+.mt-drawer-note {
+  margin-top: var(--s-2);
+  font-size: 11px;
+  color: var(--text-3);
+  line-height: 1.5;
+}
+.mt-relation {
+  margin-top: var(--s-2);
+}
+@media (max-width: 1100px) {
+  .mt-card {
+    grid-column: span 12;
+  }
+}
+
+/* ---------- 市场温度：综合评分 + 值博率 + 权重/门控 + 分项贡献 + episode（§5.8） ---------- */
+.mt-composite {
+  margin-bottom: var(--s-5);
+}
+.mt-headpanel {
+  padding: var(--s-4) var(--s-5);
+  min-width: 0;
+}
+.mt-hp-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+  flex-wrap: wrap;
+}
+.mt-hp-head h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.mt-hp-sub {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.mt-scoreline {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+  margin-top: var(--s-2);
+  flex-wrap: wrap;
+}
+.mt-score-big {
+  font-size: 40px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.mt-score-max {
+  font-size: 16px;
+  color: var(--text-3);
+}
+.mt-score-tag {
+  font-size: 12px;
+  color: var(--cold-3);
+  background: var(--cold-1);
+  border-radius: var(--r-tag);
+  padding: 1px 8px;
+}
+.mt-score-tag.warm {
+  color: var(--warm-3);
+  background: var(--warm-1);
+}
+.mt-score-tag.neutral {
+  color: var(--text-2);
+  background: rgba(255, 255, 255, 0.05);
+}
+.mt-hp-sem {
+  margin-top: var(--s-2);
+  font-size: 12px;
+  color: var(--text-1);
+}
+.mt-hp-note {
+  margin-top: var(--s-2);
+  font-size: 11px;
+  color: var(--text-2);
+}
+.mt-hp-note.dim {
+  color: var(--text-3);
+}
+.mt-oddsrow {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+  margin-top: var(--s-2);
+  flex-wrap: wrap;
+}
+.mt-oddsrow .h {
+  font-size: 12px;
+  color: var(--text-2);
+  width: 34px;
+}
+.mt-oddsrow .o {
+  font-size: 20px;
+  font-weight: 500;
+}
+.mt-oddsrow .pn {
+  font-size: 11px;
+  color: var(--text-2);
+}
+.mt-cibar {
+  position: relative;
+  height: 6px;
+  background: var(--line-2);
+  border-radius: 3px;
+  margin-top: 4px;
+}
+.mt-cibar i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--text-2);
+  border-radius: 3px;
+}
+.mt-cibar b {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 12px;
+  background: var(--text-1);
+}
+.mt-cilab {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-2);
+  font-size: 10px;
+  color: var(--text-3);
+  margin-top: 2px;
+}
+.mt-decl {
+  margin-top: var(--s-3);
+  font-size: 11px;
+  color: var(--warm-3);
+  border-top: 1px solid var(--line-1);
+  padding-top: var(--s-2);
+  line-height: 1.5;
+}
+.mt-contrib-row {
+  display: grid;
+  grid-template-columns: 110px 40px 1fr 92px;
+  align-items: center;
+  gap: var(--s-3);
+  padding: 3px 0;
+  font-size: 12px;
+}
+.mt-contrib-row .nm {
+  color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mt-contrib-row .wt {
+  color: var(--text-2);
+  text-align: right;
+}
+.mt-contrib-row .bar {
+  position: relative;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 2px;
+}
+.mt-contrib-row .bar i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: var(--cold-3);
+  border-radius: 2px;
+}
+.mt-contrib-row.off .bar i {
+  background: var(--text-disabled);
+}
+.mt-contrib-row.off .nm,
+.mt-contrib-row.off .wt {
+  color: var(--text-3);
+}
+.mt-contrib-row .vv {
+  color: var(--text-2);
+  text-align: right;
+  white-space: nowrap;
+}
+.mt-ep-row {
+  display: grid;
+  grid-template-columns: 64px 44px 1fr;
+  gap: var(--s-2);
+  align-items: baseline;
+  padding: 3px 0;
+  font-size: 12px;
+}
+.mt-ep-row .d {
+  color: var(--text-1);
+}
+.mt-ep-row .s {
+  color: var(--text-2);
+  text-align: right;
+}
+.mt-ep-row .nt {
+  font-size: 11px;
+  color: var(--text-2);
+}
+.mt-ep-row.bad .nt {
+  color: var(--warm-3);
+}
+.mt-card.off {
+  opacity: 0.72;
+}
+.mt-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--s-2);
+  font-size: 11px;
+  color: var(--text-3);
+  flex-wrap: wrap;
+}
+.mt-wbadge {
+  font-family: var(--font-num);
+  color: var(--text-2);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-tag);
+  padding: 0 5px;
+}
+.mt-gbadge {
+  border-radius: var(--r-tag);
+  padding: 0 5px;
+}
+.mt-gbadge.off,
+.mt-gbadge.zero {
+  color: var(--text-3);
+  background: rgba(255, 255, 255, 0.05);
+}
+.mt-gbadge.sat,
+.mt-gbadge.down {
+  color: var(--warm-3);
+  background: var(--warm-1);
+}
+.mt-card-cond {
+  margin-top: var(--s-1);
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.mt-method-note {
+  margin-top: var(--s-2);
+  font-size: 12px;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+.mt-gran {
+  font-size: 11px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.mt-group-note {
+  font-size: 12px;
+  color: var(--text-2);
+  margin-left: var(--s-2);
+}

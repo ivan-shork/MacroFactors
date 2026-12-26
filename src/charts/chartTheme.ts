@@ -11,7 +11,7 @@ import { LineChart, ScatterChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent, MarkLineComponent, MarkAreaComponent, LegendComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
 import { fmtCompactDate, fmtSigned, formatFactorValue, GRADE_LABELS } from '../../shared/panel-logic'
-import type { CurveView, FactorHistoryPoint, FactorSnapshot, MacroChartSeries, TrendPoint } from '../../shared/panel-types'
+import type { CurveView, FactorHistoryPoint, FactorSnapshot, MacroChartSeries, MarketTempCard, TrendPoint } from '../../shared/panel-types'
 
 let registered = false
 export function ensureCharts(): void {
@@ -841,3 +841,205 @@ export function backtestCurveOption(
 }
 
 export { init, connect, type EChartsType }
+
+
+// ---------------------------------------------------------------------------
+// 市场温度辅助层（§5.8）：展开历史图（分位型画滚动 5 年分位 0–100；区域型画原始走势 + 阈值色带/竖线）
+// 复用分位图语言：ECharts 单一主题、无渐变/阴影、十字准星、悬停原始值 + 滚动分位
+// ---------------------------------------------------------------------------
+function mtCutoff(last: string, years: number): string {
+  const y = Number(last.slice(0, 4)) - years
+  return `${String(y).padStart(4, '0')}${last.slice(4)}`
+}
+
+function mtBandColor(tone: 'cold' | 'warm'): string {
+  return tone === 'cold' ? 'rgba(91,155,255,0.07)' : 'rgba(240,162,60,0.07)'
+}
+
+export function marketTempChartOption(tokens: ChartTokens, card: MarketTempCard, range: 3 | 5 | 10): EChartsCoreOption {
+  const primary = card.series[0]
+  const allPrimary = primary?.points ?? []
+  const lastDate = allPrimary.length ? allPrimary[allPrimary.length - 1].date : ''
+  const cutoff = card.daily && lastDate ? mtCutoff(lastDate, range) : null
+  const trim = (pts: MarketTempCard['series'][number]['points']): MarketTempCard['series'][number]['points'] =>
+    cutoff ? pts.filter((p) => p.date >= cutoff) : pts
+  const primaryPts = trim(allPrimary)
+  const dates = primaryPts.map((p) => p.date)
+  const aligned = card.series.map((s) => {
+    const pts = trim(s.points)
+    const map = new Map(pts.map((p) => [p.date, p] as const))
+    const raw = dates.map((d) => (map.has(d) ? (map.get(d)!.value as number | null) : null))
+    const pct = dates.map((d) => (map.has(d) ? (map.get(d)!.pct as number | null) : null))
+    return { series: s, raw, pct }
+  })
+  const chartVals: number[] = []
+  for (const a of aligned) {
+    for (const v of card.mode === 'pct' ? a.pct : a.raw) if (v !== null && Number.isFinite(v)) chartVals.push(v)
+  }
+  let yMin: number
+  let yMax: number
+  if (card.mode === 'pct') {
+    yMin = 0
+    yMax = 100
+  } else {
+    const anchors = [...chartVals, ...card.thresholds.filter((t) => Number.isFinite(t))]
+    const lo = anchors.length ? Math.min(...anchors) : 0
+    const hi = anchors.length ? Math.max(...anchors) : 1
+    const pad = (hi - lo) * 0.1 || Math.max(Math.abs(hi) * 0.1, 1)
+    yMin = lo - pad
+    yMax = hi + pad
+  }
+  const bands = card.bands
+    .map((b) => {
+      let from = b.from
+      let to = b.to
+      if (card.mode === 'pct') {
+        from = Math.max(yMin, from)
+        to = Math.min(yMax, to)
+      } else {
+        from = b.from <= -500 ? yMin : b.from
+        to = b.to >= 500 ? yMax : b.to
+      }
+      if (to <= from || to <= yMin || from >= yMax) return null
+      return { from: Math.max(yMin, from), to: Math.min(yMax, to), tone: b.tone }
+    })
+    .filter((b): b is { from: number; to: number; tone: 'cold' | 'warm' } => Boolean(b))
+  const markAreaData = bands.map((b) => [
+    { yAxis: b.from, itemStyle: { color: mtBandColor(b.tone) } },
+    { yAxis: b.to },
+  ])
+  const markLines: Array<Record<string, unknown>> = []
+  for (const t of card.thresholds) {
+    if (!Number.isFinite(t) || t < yMin || t > yMax) continue
+    markLines.push({
+      yAxis: t,
+      lineStyle: { color: tokens.line3, width: 1, type: [3, 3] },
+      label: { show: true, position: 'insideEndTop', color: tokens.text3, fontSize: 11, formatter: String(t) },
+    })
+  }
+  let lastLabelMs: number | null = null
+  for (const ep of card.episodes) {
+    if (!ep.date) continue
+    let idx = dates.indexOf(ep.date)
+    if (idx < 0) idx = dates.findIndex((d) => d.startsWith(ep.date.slice(0, 7)))
+    if (idx < 0) continue
+    // 相近 episode（如 2024-09 与 2024-10）只保留竖线、抽稀顶部标签，避免重叠
+    const parts = ep.date.slice(0, 10).split('-').map(Number)
+    const epMs = Date.UTC(parts[0] ?? 1970, (parts[1] ?? 1) - 1, parts[2] ?? 1)
+    const showLabel = lastLabelMs === null || Math.abs(epMs - lastLabelMs) >= 45 * 86400000
+    if (showLabel) lastLabelMs = epMs
+    markLines.push({
+      xAxis: idx,
+      lineStyle: { color: 'rgba(255,255,255,0.14)', width: 1, type: [2, 3] },
+      label: { show: showLabel, position: 'insideEndTop', color: tokens.text3, fontSize: 10, formatter: ep.date.slice(0, 7) },
+    })
+  }
+  const seriesColors = [tokens.text1, tokens.text2, tokens.text3]
+  const lines = aligned.map((a, i) => {
+    const data = card.mode === 'pct' ? a.pct : a.raw
+    let lastIdx = -1
+    for (let k = data.length - 1; k >= 0; k--) {
+      if (data[k] !== null && Number.isFinite(data[k] as number)) {
+        lastIdx = k
+        break
+      }
+    }
+    const color = seriesColors[i] ?? tokens.text3
+    return {
+      name: a.series.label,
+      type: 'line',
+      data,
+      showSymbol: false,
+      symbol: 'none',
+      connectNulls: false,
+      lineStyle: { color, width: i === 0 ? 1.5 : 1 },
+      itemStyle: { color },
+      emphasis: { disabled: true },
+      ...(i === 0 && markAreaData.length ? { markArea: { silent: true, label: { show: false }, data: markAreaData } } : {}),
+      ...(i === 0 && markLines.length
+        ? { markLine: { silent: true, symbol: 'none', data: markLines } }
+        : {}),
+      ...(lastIdx >= 0
+        ? {
+            markPoint: {
+              silent: true,
+              symbol: 'circle',
+              symbolSize: i === 0 ? 8 : 6,
+              itemStyle: { color: tokens.bg1, borderColor: color, borderWidth: 1.5 },
+              label: { show: false },
+              data: [{ coord: [dates[lastIdx], data[lastIdx]] }],
+            },
+          }
+        : {}),
+    }
+  })
+  const fmtRaw = (v: number | null): string => {
+    if (v === null || !Number.isFinite(v)) return '—'
+    const digits = card.key === 'pb' ? 2 : card.key === 'turnover' || card.key === 'break' || card.key === 'spread' || card.key === 'diverp' ? 2 : 1
+    return `${v.toFixed(digits)}${card.unit}`
+  }
+  return {
+    ...baseOption(tokens),
+    grid: { left: 12, right: 18, top: 34, bottom: 8, containLabel: true },
+    legend: {
+      show: aligned.length > 1,
+      top: 2,
+      left: 4,
+      itemWidth: 16,
+      itemHeight: 2,
+      itemGap: 16,
+      textStyle: { color: tokens.text3, fontSize: 11, fontFamily: tokens.fontUi },
+      data: aligned.map((a) => a.series.label),
+      selectedMode: false,
+    },
+    tooltip: {
+      ...tooltip(tokens),
+      trigger: 'axis',
+      axisPointer: {
+        type: 'cross',
+        lineStyle: { color: CROSS_LINE, width: 1, type: 'solid' },
+        crossStyle: { color: CROSS_LINE, width: 1, type: 'solid' },
+      },
+      formatter: (params: unknown) => {
+        const arr = params as Array<{ dataIndex: number }>
+        if (!arr?.length) return ''
+        const idx = arr[0].dataIndex
+        let html = `<b>${esc(dates[idx] ?? '')}</b>`
+        for (const a of aligned) {
+          const raw = a.raw[idx]
+          const pct = a.pct[idx]
+          const rawTxt = fmtRaw(raw)
+          const pctTxt = pct !== null && Number.isFinite(pct) ? `${pct.toFixed(1)}%` : '—'
+          if (card.mode === 'pct') {
+            html += `<br><span style="color:${tokens.text2}">${esc(a.series.label)}</span> 分位 ${pctTxt}`
+          } else {
+            html += `<br><span style="color:${tokens.text2}">${esc(a.series.label)}</span> ${esc(rawTxt)} <span style="color:${tokens.text2}">（分位 ${pctTxt}）</span>`
+          }
+        }
+        return html
+      },
+    },
+    xAxis: categoryAxis(tokens, dates, {
+      axisLabel: {
+        color: tokens.text3,
+        fontSize: 11,
+        fontFamily: tokens.fontNum,
+        hideOverlap: true,
+        // 日频与月频统一显示 YYYY-MM（日频 3/5 年范围不再重复只显示年份）
+        formatter: (v: string) => v.slice(0, 7),
+      },
+    }),
+    yAxis: valueAxis(tokens, {
+      min: yMin,
+      max: yMax,
+      scale: card.mode !== 'pct',
+      axisLabel: {
+        color: tokens.text3,
+        fontSize: 11,
+        fontFamily: tokens.fontNum,
+        formatter: (v: number) => (card.mode === 'pct' ? String(Math.round(v)) : Math.abs(v) < 10 ? v.toFixed(2) : v.toFixed(0)),
+      },
+    }),
+    series: lines,
+  }
+}

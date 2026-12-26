@@ -345,7 +345,7 @@ export default function DataStatus({ refreshKey, onSynced, v2 }: { refreshKey: n
         void load()
         return
       }
-      const total = payload?.summary.totalSources ?? 20
+      const total = payload?.summary.totalSources ?? 21
       const next: ProgressState = {
         running: true,
         runId: res.runId ?? null,

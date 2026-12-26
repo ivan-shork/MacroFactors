@@ -52,6 +52,7 @@ const SOURCE_ORDER = [
   'pbc_afre',
   'nbs_industrial_profit',
   'sf_month',
+  'repurchase',
 ]
 
 export function orderedSources(): SourceDef[] {

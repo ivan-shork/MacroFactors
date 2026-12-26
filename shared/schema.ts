@@ -273,6 +273,73 @@ export const DDL_STATEMENTS: string[] = [
     ingest_time TEXT NOT NULL,
     PRIMARY KEY (period, item, revision)
   )`,
+
+  // ---- 市场温度辅助层（item 26 / A+B 9 项）：raw 市场面数据，append-only + revision ----
+  `CREATE TABLE IF NOT EXISTS raw_market_turnover (
+    trade_date TEXT NOT NULL,
+    sh_a_amount_yi REAL, sh_star_amount_yi REAL, sz_market_amount_yi REAL, total_amount_yi REAL,
+    sh_a_float_mv_yi REAL, sh_star_float_mv_yi REAL, sz_market_float_mv_yi REAL, total_float_mv_yi REAL,
+    total_mv_yi REAL, com_count_total REAL, turnover_float_pct REAL, turnover_total_mv_pct REAL, star_included INTEGER,
+    source TEXT NOT NULL, revision INTEGER NOT NULL, ingest_time TEXT NOT NULL,
+    PRIMARY KEY (trade_date, revision)
+  )`,
+  `CREATE TABLE IF NOT EXISTS raw_market_below_net_asset (
+    trade_date TEXT NOT NULL,
+    below_net_asset REAL, total_company REAL, below_net_asset_pct REAL, close REAL,
+    quantile_all_history REAL, quantile_recent_10y REAL,
+    source TEXT NOT NULL, revision INTEGER NOT NULL, ingest_time TEXT NOT NULL,
+    PRIMARY KEY (trade_date, revision)
+  )`,
+  `CREATE TABLE IF NOT EXISTS raw_market_dividend_erp_monthly (
+    month TEXT NOT NULL,
+    trade_date TEXT, weight_date TEXT,
+    dv_w REAL, dv_w_skipnull REAL, dv_mv REAL, w_nonnull REAL,
+    y_gov_10y REAL, erp_dv_w_pct REAL, erp_dv_mv_pct REAL,
+    source TEXT NOT NULL, revision INTEGER NOT NULL, ingest_time TEXT NOT NULL,
+    PRIMARY KEY (month, revision)
+  )`,
+  `CREATE TABLE IF NOT EXISTS raw_market_new_fund_monthly (
+    month TEXT NOT NULL,
+    n_equity_shareclasses REAL, n_stock REAL, n_mixed REAL, n_with_issue_amount REAL,
+    shares_stock_yi REAL, shares_mixed_yi REAL, shares_equity_yi REAL,
+    source TEXT NOT NULL, revision INTEGER NOT NULL, ingest_time TEXT NOT NULL,
+    PRIMARY KEY (month, revision)
+  )`,
+  `CREATE TABLE IF NOT EXISTS raw_market_new_fund_em_monthly (
+    month TEXT NOT NULL,
+    n_equity_funds REAL, n_active REAL, n_index REAL,
+    shares_equity_yi REAL, shares_active_yi REAL, shares_index_yi REAL,
+    n_1day_funds REAL, shares_1day_yi REAL, max_fund_shares_yi REAL, n_missing_shares REAL,
+    source TEXT NOT NULL, revision INTEGER NOT NULL, ingest_time TEXT NOT NULL,
+    PRIMARY KEY (month, revision)
+  )`,
+  `CREATE TABLE IF NOT EXISTS raw_market_new_fund_em_top (
+    fund_code TEXT NOT NULL, fund_base_name TEXT, fund_type TEXT, company TEXT,
+    sub_start TEXT NOT NULL, sub_end TEXT, sub_days REAL, is_1day INTEGER, shares_yi REAL, establish_date TEXT,
+    source TEXT NOT NULL, revision INTEGER NOT NULL, ingest_time TEXT NOT NULL,
+    PRIMARY KEY (fund_code, sub_start, revision)
+  )`,
+  `CREATE TABLE IF NOT EXISTS raw_repurchase_monthly (
+    month TEXT NOT NULL,
+    n_ann_rows REAL, n_board_plan REAL, plan_amount_yi REAL,
+    n_completed REAL, completed_amount_yi REAL, n_shareholder_approved REAL, n_other REAL,
+    source TEXT NOT NULL, revision INTEGER NOT NULL, ingest_time TEXT NOT NULL,
+    PRIMARY KEY (month, revision)
+  )`,
+  `CREATE TABLE IF NOT EXISTS market_import_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    imported_at TEXT NOT NULL,
+    staging_file TEXT NOT NULL,
+    target_table TEXT NOT NULL,
+    rows INTEGER NOT NULL,
+    inserted INTEGER NOT NULL,
+    unchanged INTEGER NOT NULL,
+    revised INTEGER NOT NULL,
+    sha256 TEXT,
+    manifest_sha256 TEXT,
+    verified INTEGER NOT NULL DEFAULT 0,
+    notes TEXT
+  )`,
 ]
 
 /** 视图：每次打开库时重建（DROP + CREATE）。日频日期一律 YYYYMMDD，跨表可直接按日期关联。 */
@@ -498,6 +565,10 @@ export const SOURCE_REGISTRY: SourceMeta[] = [
   {
     key: 'sf_month', nameZh: '社融增量/存量（Tushare sf_month）', provider: 'Tushare', freq: '月频', rawTable: 'raw_tushare_sf_month',
     description: 'sf_month：社融增量（亿元）与存量期末值（万亿元），修订值（2002-01 起共 299 个月）；与央行年度表、首次发布口径分表存放、互不覆盖', sortOrder: 58,
+  },
+  {
+    key: 'repurchase', nameZh: '回购预案/完成（Tushare repurchase）', provider: 'Tushare', freq: '月频', rawTable: 'raw_repurchase_monthly',
+    description: 'repurchase：按 ann_date 逐月全历史，proc 口径分预案/完成/股东大会通过/其他汇总（金额亿元）；市场温度辅助层回购预案事件温度计，不用东财最新公告口径', sortOrder: 60,
   },
 ]
 

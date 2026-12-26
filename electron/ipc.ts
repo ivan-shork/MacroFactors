@@ -8,6 +8,7 @@ import { refreshPanelState } from '../phase2/panel-state'
 import { loadV2Status } from './v2-status'
 import { loadBacktestPage } from './backtest-data'
 import { loadClockPage } from './clock-data'
+import { loadMarketTemp } from './market-temp-data'
 import type { StatusPayload } from '../shared/types'
 import type { PanelStatePayload, RangeYears } from '../shared/panel-types'
 
@@ -62,4 +63,7 @@ export function registerIpc(): void {
   ipcMain.handle('macro:getBacktestPage', () => loadBacktestPage(getDb(), new Date()))
 
   ipcMain.handle('macro:getClockPage', () => loadClockPage(getDb(), new Date()))
+
+  // 市场温度辅助层（第 8 个 tab + 总览摘要条；只读，状态描述非仓位建议）
+  ipcMain.handle('macro:getMarketTemp', () => loadMarketTemp(getDb(), new Date()))
 }

@@ -593,14 +593,14 @@ test('宏观面板：范围切换与阈值线、速览卡', () => {
   assert.ok(pmi10.points.some((p) => p.date === '2017-06-30'))
 })
 
-test('数据源状态与决策日志：20 源状态、LPR 回退备注、两融 T−1、signal_log 快照与事后收益', () => {
+test('数据源状态与决策日志：21 源状态、LPR 回退备注、两融 T−1、signal_log 快照与事后收益', () => {
   const db = baseFixture()
   const st = loadDataStatus(db, ':memory:', { now: new Date(2026, 11, 21, 10, 0, 0), tokenConfigured: false })
-  assert.equal(st.summary.totalSources, 20)
+  assert.equal(st.summary.totalSources, 21)
   assert.equal(st.summary.okSources, 2)
   assert.equal(st.summary.warnSources, 1)
   assert.equal(st.summary.failedSources, 0)
-  assert.equal(st.summary.otherSources, 17)
+  assert.equal(st.summary.otherSources, 18)
   assert.equal(st.summary.lastRunId, 'run-20261221-210000')
   assert.equal(st.summary.lastRunAt, '2026-12-21 21:00:05')
   assert.equal(st.summary.running, false)

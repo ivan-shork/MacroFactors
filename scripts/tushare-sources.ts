@@ -16,6 +16,7 @@ import { expectedUpto, openDays } from './validate'
 import { planIncrementalStart, presentDates } from './incremental'
 import { oldestOpenGapKey, syncGapSet } from './gaps'
 import { runFreeSource } from './python'
+import { aggregateRepurchaseMonthly, monthBounds, planRepurchaseMonths, REPURCHASE_MONTHLY_FIELDS } from './repurchase'
 import { upsertRelease, type ReleaseEntry } from './release'
 import type { ColumnRule, RawCheck, SourceContext, SourceDef, SourceRunResult, ValidationConfig } from './types'
 
@@ -53,6 +54,7 @@ const F = {
   stk_limit: 'trade_date,ts_code,up_limit,down_limit',
   daily_basic:
     'ts_code,trade_date,close,turnover_rate,turnover_rate_f,volume_ratio,pe,pe_ttm,pb,ps,ps_ttm,dv_ratio,dv_ttm,total_share,float_share,free_share,total_mv,circ_mv',
+  repurchase: 'ts_code,ann_date,end_date,proc,exp_date,vol,amount,high_limit,low_limit',
 } as const
 
 // ---------------------------------------------------------------------------
@@ -1392,6 +1394,122 @@ const sfMonthSource: SourceDef = {
   },
 }
 
+// ---------------------------------------------------------------------------
+// 9) repurchase：Tushare 回购公告逐月全历史 → raw_repurchase_monthly（预案/完成分开；市场温度辅助层）
+//    单次返回上限约 2000 行：月份内接近上限时按日期二分抓取，精确重复行去重后按月汇总。
+// ---------------------------------------------------------------------------
+function compactMs(d: string): number {
+  return Date.UTC(Number(d.slice(0, 4)), Number(d.slice(4, 6)) - 1, Number(d.slice(6, 8)))
+}
+
+function msCompact(ms: number): string {
+  const dt = new Date(ms)
+  return `${dt.getUTCFullYear()}${String(dt.getUTCMonth() + 1).padStart(2, '0')}${String(dt.getUTCDate()).padStart(2, '0')}`
+}
+
+/** Tushare repurchase 限流 200 次/分钟：客户端全局 220ms 间隔仍可能贴近上限，每次请求完成后额外等待，确保约 350ms+/次（≤171 次/分）。 */
+const REPURCHASE_PACE_MS = 360
+
+async function fetchRepurchaseRange(client: TushareClient, startDate: string, endDate: string, depth = 0): Promise<Row[]> {
+  const r = await client.request('repurchase', { start_date: startDate, end_date: endDate }, F.repurchase)
+  const fields = F.repurchase.split(',')
+  const rows = rowsFrom(r.fields.length ? r.fields : fields, r.items)
+  await new Promise((resolve) => setTimeout(resolve, REPURCHASE_PACE_MS))
+  if (rows.length >= 1900 && startDate < endDate && depth < 8) {
+    const a = compactMs(startDate)
+    const b = compactMs(endDate)
+    const mid = Math.floor((a + b) / 2)
+    if (mid < b) {
+      const left = await fetchRepurchaseRange(client, startDate, msCompact(mid), depth + 1)
+      const right = await fetchRepurchaseRange(client, msCompact(mid + 1), endDate, depth + 1)
+      return [...left, ...right]
+    }
+  }
+  return rows
+}
+
+const repurchaseSource: SourceDef = {
+  key: 'repurchase',
+  apiName: 'repurchase',
+  requiresToken: true,
+  rawTables: [{ table: 'raw_repurchase_monthly', keyCols: ['month'], dateCol: 'month' }],
+  validation: {
+    rowDropCheck: false,
+    raw: [
+      rawCheck('raw_repurchase_monthly', 'month', ['month'], {
+        continuity: 'none',
+        rules: [
+          range('n_ann_rows', 0, 100000),
+          range('n_board_plan', 0, 100000),
+          range('plan_amount_yi', 0, 1e6),
+          range('n_completed', 0, 100000),
+          range('completed_amount_yi', 0, 1e6),
+          range('n_shareholder_approved', 0, 100000),
+          range('n_other', 0, 100000),
+        ],
+      }),
+    ],
+  },
+  run: async (ctx) => {
+    const client = requireClient(ctx)
+    const curMonth = `${ctx.now.getFullYear()}-${String(ctx.now.getMonth() + 1).padStart(2, '0')}`
+    const latestRow = tableExists(ctx.db, 'raw_repurchase_monthly')
+      ? (ctx.db.prepare(`SELECT MAX(month) AS m FROM raw_repurchase_monthly`).get() as { m: string | null } | undefined)
+      : undefined
+    const months = planRepurchaseMonths(latestRow?.m ?? null, curMonth, Boolean(ctx.opts.full))
+    const allRows: Row[] = []
+    const emptyMonths: string[] = []
+    for (const month of months) {
+      const bounds = monthBounds(month)
+      const rows = await fetchRepurchaseRange(client, bounds.start, bounds.end)
+      const key = month.replace('-', '')
+      const inMonth = rows.filter((r) => (normDateCompact(String(r.ann_date ?? '')) ?? '').startsWith(key))
+      if (inMonth.length === 0) {
+        emptyMonths.push(month)
+        continue
+      }
+      allRows.push(...inMonth)
+    }
+    if (allRows.length === 0) {
+      return {
+        status: 'warn',
+        rowCount: 0,
+        inserted: 0,
+        fetchedMaxDate: null,
+        notes: {
+          months: months.length,
+          emptyMonths: emptyMonths.slice(0, 8),
+          message: `repurchase 未返回公告行（${months.length} 个月均空，保留旧数据）`,
+        },
+      }
+    }
+    const monthly = aggregateRepurchaseMonthly(allRows)
+    const res = ingestRawRows(ctx.db, {
+      table: 'raw_repurchase_monthly',
+      keyCols: ['month'],
+      fields: [...REPURCHASE_MONTHLY_FIELDS],
+      rows: monthly as unknown as Row[],
+      source: 'tushare:repurchase',
+      ingestTime: ctx.startedAt,
+      gate: gateOf(1),
+    })
+    return {
+      status: 'ok',
+      rowCount: allRows.length,
+      inserted: res.inserted,
+      fetchedMaxDate: monthly.length ? monthly[monthly.length - 1].month : null,
+      notes: {
+        months: months.length,
+        filledMonths: monthly.length,
+        fetchedRows: allRows.length,
+        emptyMonths: emptyMonths.slice(0, 8),
+        revised: res.revised,
+        message: `repurchase 逐月汇总 ${monthly.length} 个月（公告 ${allRows.length} 行；预案/完成/股东大会通过分开）`,
+      },
+    }
+  },
+}
+
 export const tushareSources: SourceDef[] = [
   tradeCalSource,
   cnScheduleSource,
@@ -1408,4 +1526,5 @@ export const tushareSources: SourceDef[] = [
   shiborLprSource,
   limitStatsSource,
   sfMonthSource,
+  repurchaseSource,
 ]

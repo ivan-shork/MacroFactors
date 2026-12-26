@@ -1,0 +1,289 @@
+{
+ "title": "MacroFactors data-staging/market-factors: market-factor data audit and supplements (all-A turnover, broad-index long history & valuation, moving-average feasibility)",
+ "generated_at": "2026-12-26T14:33:08",
+ "builder": "数据分析师 (Orca bot); scripts in scripts/",
+ "conventions": {
+  "encoding": "UTF-8 without BOM; LF",
+  "date": "YYYY-MM-DD",
+  "unit": "see README: index_daily.amount in 千元; daily_info fields in 亿元; index_dailybasic total_mv/float_mv in 元; ratio/percent in %"
+ },
+ "coverage_window": {
+  "db_last_date": "2026-12-21",
+  "tushare_last_date": "2026-12-25",
+  "readiness_date": "2026-12-26"
+ },
+ "sources": {
+  "tushare_index_daily": {
+   "api": "index_daily",
+   "endpoint": "https://api.tushare.pro",
+   "fetched_at": "2026-12-26T14:24:04",
+   "codes": {
+    "000001.SH": {
+     "n": 8793,
+     "first": "19901219",
+     "last": "20261225"
+    },
+    "000300.SH": {
+     "n": 6060,
+     "first": "20020104",
+     "last": "20261225"
+    },
+    "000905.SH": {
+     "n": 5340,
+     "first": "20041231",
+     "last": "20261225"
+    },
+    "000906.SH": {
+     "n": 5340,
+     "first": "20041231",
+     "last": "20261225"
+    },
+    "000985.CSI": {
+     "n": 5340,
+     "first": "20041231",
+     "last": "20261225"
+    },
+    "399006.SZ": {
+     "n": 4026,
+     "first": "20100531",
+     "last": "20261225"
+    }
+   },
+   "note": "index_daily single call returned full history per code (up to 8793 rows for 000001.SH); no pagination needed in this run."
+  },
+  "tushare_index_dailybasic": {
+   "api": "index_dailybasic",
+   "fetched_at": "2026-12-26T14:24:04",
+   "codes": {
+    "000001.SH": {
+     "n": 5582,
+     "first": "20040102",
+     "last": "20261225"
+    },
+    "000016.SH": {
+     "n": 5582,
+     "first": "20040102",
+     "last": "20261225"
+    },
+    "000300.SH": {
+     "n": 5278,
+     "first": "20050408",
+     "last": "20261225"
+    },
+    "000852.SH": {
+     "n": 2966,
+     "first": "20141017",
+     "last": "20261225"
+    },
+    "000905.SH": {
+     "n": 4849,
+     "first": "20070115",
+     "last": "20261225"
+    },
+    "000985.CSI": {
+     "n": 3741,
+     "first": "20110802",
+     "last": "20261225"
+    },
+    "399006.SZ": {
+     "n": 4025,
+     "first": "20100601",
+     "last": "20261225"
+    },
+    "399001.SZ": {
+     "n": 5582,
+     "first": "20040102",
+     "last": "20261225"
+    },
+    "000688.SH": {
+     "n": 1560,
+     "first": "20200723",
+     "last": "20261225"
+    },
+    "399673.SZ": {
+     "n": 3047,
+     "first": "20140618",
+     "last": "20261225"
+    },
+    "399300.SZ": {
+     "n": 5277,
+     "first": "20050408",
+     "last": "20261225"
+    }
+   },
+   "note": "3000 rows per call -> fetched newest window then walked backwards by end_date; 000906.SH/000906.CSI returns 0 rows (unsupported)."
+  },
+  "tushare_index_basic": {
+   "api": "index_basic",
+   "n": 12,
+   "note": "name, base_date, base_point, list_date, publisher"
+  },
+  "tushare_daily_info_20250731": {
+   "api": "daily_info",
+   "params": {
+    "trade_date": "20250731"
+   },
+   "fetched_at": "2026-12-26T14:26:58",
+   "rows": 12,
+   "note": "live backfill for the single SH_A row missing in data/macro.db on 2025-07-31"
+  },
+  "akshare_csindex": {
+   "fetched_at": "2026-12-26T14:29:57",
+   "akshare_version": "1.18.56",
+   "files": {
+    "000906": {
+     "rows": 20,
+     "cols": [
+      "日期",
+      "指数代码",
+      "指数中文全称",
+      "指数中文简称",
+      "指数英文全称",
+      "指数英文简称",
+      "市盈率1",
+      "市盈率2",
+      "股息率1",
+      "股息率2"
+     ],
+     "first": "2026-11-30",
+     "last": "2026-12-25"
+    }
+   }
+  },
+  "macro_db": {
+   "path": "data/macro.db",
+   "mode": "sqlite3 URI mode=ro&immutable=1",
+   "used_for": "raw_daily_info (constructed turnover), raw_index_daily / raw_index_dailybasic (coverage comparison), raw_daily (unit cross-check), raw_trade_cal (SSE calendar)"
+  }
+ },
+ "summary": {
+  "files": {
+   "index_daily_long": 34899,
+   "index_daily_sample": 4338,
+   "basic_long": 42212,
+   "basic_sample": 7230,
+   "csi800_official": 20,
+   "csi800_derived": 4849,
+   "feasibility": 12,
+   "turnover": 4120,
+   "coverage": 62,
+   "notes": 10
+  },
+  "turnover_missing": 0
+ },
+ "notes": [
+  "全部产出在 data-staging/market-factors/；只读 DB (immutable=1)，未改项目代码库/docs/规格，未写 macro.db，未 commit。",
+  "index_daily / index_dailybasic 的 Tushare 抓取为 2026-12-26 实测，最新到 2026-12-25；库内数据到 2026-12-21。",
+  "Tushare index_dailybasic 数据来源为「Tushare 社区统计计算」；000906 中证800 估值为 000300+000905 推导值，非官方观测。"
+ ],
+ "files": [
+  {
+   "file": "README.md",
+   "rows": "",
+   "bytes": 34986,
+   "sha256": "33600fdbb5071ec9c25dfd089253448c7a7fad8d67ff1925671529b4cec27ed7"
+  },
+  {
+   "file": "all_a_turnover_daily_2010_2026.csv",
+   "rows": 4120,
+   "bytes": 534521,
+   "sha256": "3c211f8f96711ff9b641e3ad5dbd5fb3f18f833d22e53eb33df5748fec770d7a"
+  },
+  {
+   "file": "coverage_summary.csv",
+   "rows": 62,
+   "bytes": 5083,
+   "sha256": "25ce700b5a4e966a89eff15265f1c572f3a95722dead6b9937c350f03b78ea82"
+  },
+  {
+   "file": "csi800_official_valuation_latest20.csv",
+   "rows": 20,
+   "bytes": 1008,
+   "sha256": "b3fd285048d19a40c39fb9276df25c2ef8780fb5f6fe9cdad1ac3983c4dcd78c"
+  },
+  {
+   "file": "csi800_valuation_derived_from_000300_000905.csv",
+   "rows": 4849,
+   "bytes": 230900,
+   "sha256": "bbd60edc994a65f04af7c42bc4d55f74638ff4889459294d05338c42c6bf66b7"
+  },
+  {
+   "file": "data_quality_notes.csv",
+   "rows": 10,
+   "bytes": 3232,
+   "sha256": "d18fb4000e5ac60c595d2394d06dc6114d0f84105cad9c6680d5a0444e21499c"
+  },
+  {
+   "file": "index_daily_long_history.csv",
+   "rows": 34899,
+   "bytes": 3736800,
+   "sha256": "ed1778847cc2c04ef7d936226958d4e4523aba1b070a7f58c66a477078f78e9e"
+  },
+  {
+   "file": "index_daily_sample_2024_2026.csv",
+   "rows": 4338,
+   "bytes": 492356,
+   "sha256": "d8856455270e73520db9776d49d5b58f2c0c49e133d464f004bcec0501673189"
+  },
+  {
+   "file": "index_moving_average_feasibility.csv",
+   "rows": 12,
+   "bytes": 4101,
+   "sha256": "e8ca5a5bf1adef78dab0a85919031925ccb6beb8961e1f2bd00b3c3101735c17"
+  },
+  {
+   "file": "index_valuation_dailybasic_long.csv",
+   "rows": 42212,
+   "bytes": 5451296,
+   "sha256": "8d3a735b26ba8dcf06aff09c769250e1777d2737f92089d004bd3d6118d5c169"
+  },
+  {
+   "file": "index_valuation_dailybasic_sample_2024_2026.csv",
+   "rows": 7230,
+   "bytes": 959509,
+   "sha256": "ffd3d91d13982e42f77ec2c11aa48bf696117d2bb9ff8aad17680093be4a5a5a"
+  },
+  {
+   "file": "scripts/README.md",
+   "rows": "",
+   "bytes": 5388,
+   "sha256": "a36a51b2e0ce2a573b8c8762e97eef821f99d8b221ef29d5761771341a145a21"
+  },
+  {
+   "file": "scripts/build_manifest.py",
+   "rows": "",
+   "bytes": 4220,
+   "sha256": "fe200a4f71051ea4223ace0b694fcddf3397a9cdf430e985a990d00f1875b884"
+  },
+  {
+   "file": "scripts/build_market_factors.py",
+   "rows": "",
+   "bytes": 20832,
+   "sha256": "fe99e7974a96dd120f729335b5d7f5e716e954e32d50090e8fde988794264c88"
+  },
+  {
+   "file": "scripts/fetch_akshare_csindex.py",
+   "rows": "",
+   "bytes": 1093,
+   "sha256": "fd2b0b2058ace874d56d8be2a8c7bab4009f881ebd78f890060b2cf1067e9eb0"
+  },
+  {
+   "file": "scripts/fetch_daily_info_fix.py",
+   "rows": "",
+   "bytes": 960,
+   "sha256": "894f73055211d06ab11e331dcc2d605db2102543f9566a863dd257d5449cee04"
+  },
+  {
+   "file": "scripts/fetch_ts_index.py",
+   "rows": "",
+   "bytes": 3819,
+   "sha256": "94c510f7c44097c3492c10a009a6b6967dca40c6f033372f0afc205226887e35"
+  },
+  {
+   "file": "scripts/fetch_ts_index_basic.py",
+   "rows": "",
+   "bytes": 1040,
+   "sha256": "ead8a141cf00e4e50d77faa3a9f3eae0c9a6482428843f15170a1032e6469a23"
+  }
+ ]
+}

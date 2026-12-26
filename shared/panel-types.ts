@@ -538,3 +538,187 @@ export interface ClockPayload {
   sourceNote: string
   limitations: string
 }
+
+// ---------------------------------------------------------------------------
+// 市场温度辅助层（item 26 / design-spec §5.8）：独立第 8 个 tab + 总览摘要条
+// 9 项分三组，只读描述状态/区域；不产仓位、不进综合分、不碰 v2 冻结/跟踪
+// ---------------------------------------------------------------------------
+export type MarketTempTone = 'cold' | 'warm' | 'neutral' | 'pending'
+
+export interface MarketTempPoint {
+  /** YYYYMMDD（日频）或 YYYY-MM（月频） */
+  date: string
+  value: number | null
+  /** 滚动 5 年中位秩分位（0–100）；窗口不足为 null */
+  pct: number | null
+}
+
+export interface MarketTempSeries {
+  key: string
+  label: string
+  points: MarketTempPoint[]
+}
+
+export interface MarketTempBand {
+  from: number
+  to: number
+  tone: 'cold' | 'warm'
+}
+
+export interface MarketTempEpisode {
+  /** YYYY-MM（用于在月度/日度序列中对齐） */
+  date: string
+  value: number | null
+  label: string | null
+}
+
+export interface MarketTempComponent {
+  key: string
+  label: string
+  value: number | null
+  pct: number | null
+}
+
+export interface MarketTempCard {
+  key: string
+  name: string
+  groupKey: 'emotion' | 'valuation' | 'position'
+  region: string
+  regionTone: MarketTempTone
+  value: number | null
+  unit: string
+  pct: number | null
+  /** 期限/信用利差卡的第二个数值（期限利差） */
+  term: number | null
+  termLabel: string | null
+  period: string | null
+  sem: string
+  caveat: string
+  episodes: MarketTempEpisode[]
+  eventNote: string | null
+  /** 披露性注记（仅回购预案潮卡：净增持披露，不作信号）；位于 caveat 之后 */
+  disclosure: string | null
+  /** 展开图模式：pct=画滚动 5 年分位（0–100）；raw=画原始走势 + 区域阈值色带 */
+  mode: 'pct' | 'raw'
+  daily: boolean
+  bands: MarketTempBand[]
+  thresholds: number[]
+  series: MarketTempSeries[]
+  components: MarketTempComponent[]
+  sourceNote: string
+  /** 该卡是否属于总览摘要条的 6 个状态点（换手/破净/PB/利差/基金/乖离） */
+  summaryLabel: string | null
+}
+
+export interface MarketTempGroup {
+  key: 'emotion' | 'valuation' | 'position'
+  name: string
+  items: string[]
+}
+
+export interface MarketTempSummaryItem {
+  key: string
+  label: string
+  region: string
+  tone: MarketTempTone
+}
+
+export type MarketTempCompositeGate = 'on' | 'OFF' | '饱和' | '降权' | '0权'
+
+export interface MarketTempCompositeItem {
+  /** 与卡片的 key 对应（break/bias/turnover/pb/sentinel/diverp/spread/newfund/buyback） */
+  key: string
+  /** 研究口径项 id（T1_turn … T9_buyback） */
+  itemKey: string
+  name: string
+  weight: number
+  /** 0–100 冷=高分（当前读数；0 权项为 null） */
+  score: number | null
+  gate: MarketTempCompositeGate
+  /** 是否计入加权分母（门控 OFF / 0权 = false；饱和/降权仍计入） */
+  gateOn: boolean
+  /** 权重 × 分（计入项）；未计入/无分为 null */
+  weighted: number | null
+  /** 对综合分的贡献点数 = weighted / totalWeight（计入项之和 = 综合分） */
+  share: number | null
+  /** 门控/饱和/降权/0权说明（on 时为 null） */
+  cond: string | null
+  saturated: boolean
+  /** 当前读数所属月末（YYYY-MM-DD；T8 滞后为最新完整月） */
+  asOf: string | null
+}
+
+export interface MarketTempOddsRow {
+  horizon: '6m' | '12m'
+  label: '6m' | '12m'
+  n: number
+  p: number | null
+  pCi: [number, number] | null
+  odds: number | null
+  oddsCi: [number, number] | null
+  sampleLevel: 'ok' | 'few' | 'event'
+  sampleNote: string
+}
+
+export interface MarketTempValueBet {
+  band: [number, number]
+  bandLabel: string
+  rows: MarketTempOddsRow[]
+  disclaimer: string
+  cutoff: string
+  sampleN: string
+}
+
+export interface MarketTempCompositeEpisode {
+  date: string
+  monthEnd: string | null
+  score: number | null
+  tag: string
+  good: boolean
+  note: string
+}
+
+export interface MarketTempSeparation {
+  value: number | null
+  bottomMean: number | null
+  topMean: number | null
+  nBottom: number
+  nTop: number
+  note: string
+}
+
+export interface MarketTempComposite {
+  method: 'W_salience'
+  score: number
+  scoreEqual: number
+  label: string
+  labelTone: 'cold' | 'warm' | 'neutral'
+  /** 最新完整月末（YYYY-MM-DD）；当前读数基准 */
+  asOf: string
+  band: [number, number]
+  totalWeight: number
+  activeItems: number
+  items: MarketTempCompositeItem[]
+  sem: string
+  indep: string
+  caveat: string
+  weightNote: string
+  /** 口径注记（月末决策日 · 60个月末分位 · 按月跳档） */
+  methodNote: string
+  valueBet: MarketTempValueBet
+  episodes: MarketTempCompositeEpisode[]
+  separation: MarketTempSeparation
+}
+
+export interface MarketTempPayload {
+  generatedAt: string
+  /** 数据最新日期（日频为主；YYYY-MM-DD 或 YYYY-MM） */
+  asOf: string | null
+  groups: MarketTempGroup[]
+  cards: MarketTempCard[]
+  summary: MarketTempSummaryItem[]
+  /** 市场综合评分 + 值博率（W_salience；只读派生，不产仓位） */
+  composite: MarketTempComposite | null
+  relationNote: string
+  footerNote: string
+}

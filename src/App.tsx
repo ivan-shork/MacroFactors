@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { BacktestViewPayload, ClockPayload, OverviewPayload, V2StatusPayload } from '../shared/panel-types'
+import type { BacktestViewPayload, ClockPayload, MarketTempPayload, OverviewPayload, V2StatusPayload } from '../shared/panel-types'
 import { ADVICE_DISCLAIMER } from '../shared/panel-logic'
 import { RefreshIcon, Skeleton, StatusDot } from './components/ui'
 import Overview from './modules/Overview'
@@ -9,8 +9,9 @@ import DataStatus from './modules/DataStatus'
 import Position from './modules/Position'
 import Backtest from './modules/Backtest'
 import Clock from './modules/Clock'
+import Market from './modules/Market'
 
-type TabKey = 'overview' | 'position' | 'factors' | 'percentile' | 'backtest' | 'clock' | 'data'
+type TabKey = 'overview' | 'position' | 'factors' | 'percentile' | 'backtest' | 'clock' | 'market' | 'data'
 
 const TABS: Array<{ key: TabKey; label: string }> = [
   { key: 'overview', label: '总览' },
@@ -19,6 +20,7 @@ const TABS: Array<{ key: TabKey; label: string }> = [
   { key: 'percentile', label: '分位' },
   { key: 'backtest', label: '回测' },
   { key: 'clock', label: '时钟' },
+  { key: 'market', label: '市场温度' },
   { key: 'data', label: '数据' },
 ]
 
@@ -28,6 +30,7 @@ export default function App() {
   const [v2, setV2] = useState<V2StatusPayload | null>(null)
   const [backtest, setBacktest] = useState<BacktestViewPayload | null>(null)
   const [clock, setClock] = useState<ClockPayload | null>(null)
+  const [market, setMarket] = useState<MarketTempPayload | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
@@ -36,16 +39,18 @@ export default function App() {
     setLoading(true)
     try {
       if (!window.macroApi?.getOverview) throw new Error('未检测到 preload 桥接（window.macroApi），请通过 npm run dev 启动')
-      const [p, s, b, c] = await Promise.all([
+      const [p, s, b, c, m] = await Promise.all([
         window.macroApi.getOverview(),
         window.macroApi.getV2Status ? window.macroApi.getV2Status() : Promise.resolve(null),
         window.macroApi.getBacktestPage ? window.macroApi.getBacktestPage() : Promise.resolve(null),
         window.macroApi.getClockPage ? window.macroApi.getClockPage() : Promise.resolve(null),
+        window.macroApi.getMarketTemp ? window.macroApi.getMarketTemp() : Promise.resolve(null),
       ])
       setOverview(p)
       setV2(s)
       setBacktest(b)
       setClock(c)
+      setMarket(m)
       setError(null)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
@@ -98,6 +103,12 @@ export default function App() {
         }
       case 'clock':
         return { title: '景气时钟', sub: '增长 × 通胀象限', meta: '研究用途 · 解释而非预测' }
+      case 'market':
+        return {
+          title: '市场温度',
+          sub: '市场面状态描述 · 9 项',
+          meta: '区域词：冷清 / 便宜 / 超跌 / 亢奋 / 资产荒 · 不用利多/利空五档',
+        }
       case 'data':
         return {
           title: '数据',
@@ -158,7 +169,15 @@ export default function App() {
         </div>
 
         {tab === 'overview' && (
-          <Overview payload={overview} v2={v2} loading={loading} error={error} onRetry={refreshAll} />
+          <Overview
+            payload={overview}
+            v2={v2}
+            market={market}
+            loading={loading}
+            error={error}
+            onRetry={refreshAll}
+            onOpenMarket={() => setTab('market')}
+          />
         )}
         {tab === 'position' && <Position overview={overview} v2={v2} />}
         {tab === 'factors' && <Factors refreshKey={refreshKey} />}
@@ -169,6 +188,9 @@ export default function App() {
         )}
         {tab === 'clock' && (
           <Clock payload={clock} loading={loading} error={error} onRetry={refreshAll} />
+        )}
+        {tab === 'market' && (
+          <Market payload={market} loading={loading} error={error} onRetry={refreshAll} />
         )}
       </main>
 
